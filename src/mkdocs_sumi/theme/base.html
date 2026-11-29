@@ -108,6 +108,9 @@
         }
         return { unsubscribe: function () {} };
       } };
+      // Material's storage helpers, used by its giscus and palette recipes; Sumi keeps no such state.
+      if (!window.__md_get) window.__md_get = function () { return null; };
+      if (!window.__md_set) window.__md_set = function () {};
     })();
   </script>
   {%- block styles %}

@@ -65,6 +65,8 @@ Build a documentation site with MkDocs NG and the Sumi theme, following https://
 Site: [name, audience, sections, languages, where it is hosted]
 ```
 
+The skill also moves an existing site from Material for MkDocs: see [Migrate](start/migrate.md#finish-with-an-ai-agent).
+
 To keep it for every session, save it where your agent looks for skills:
 
 ```sh {tab="Claude Code"}

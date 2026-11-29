@@ -68,7 +68,7 @@ Indent content inside a step, tab or definition by four spaces.
 
 | Task | Where |
 | --- | --- |
-| Move from Material for MkDocs: `name: sumi` plus the `sumi` plugin; `!!! note`, `pymdownx.*`, palette, tabs, blog posts and `mike` versions keep working | [Migrate](https://sumi.mkdocs-ng.org/docs/start/migrate/) |
+| Move from Material for MkDocs | [Migrating from Material](#migrating-from-material-for-mkdocs) below |
 | Accent colour, logo, header links, footer, announcement | [Theme options](https://sumi.mkdocs-ng.org/docs/customize/theme/) |
 | A blog, essays or a book: `style: paper`; a README look: `style: github` | [Style presets](https://sumi.mkdocs-ng.org/docs/customize/styles/) |
 | Navigation, tabs, section index pages | [Navigation](https://sumi.mkdocs-ng.org/docs/customize/navigation/) |
@@ -76,6 +76,39 @@ Indent content inside a step, tab or definition by four spaces.
 | Deploy to GitHub Pages, Cloudflare Pages, Netlify | [Deploy](https://sumi.mkdocs-ng.org/docs/run/deploy/) |
 | Analytics, page feedback, comments | [Analytics](https://sumi.mkdocs-ng.org/docs/run/analytics/), [comments](https://sumi.mkdocs-ng.org/docs/run/comments/) |
 | Override a template | [Overrides](https://sumi.mkdocs-ng.org/docs/customize/overrides/) |
+
+## Migrating from Material for MkDocs
+
+Sumi guarantees that a Material site builds after a two-line change. It reads what it can (palette, `!!! note`, `pymdownx.*`, grid cards, blog posts, `mike`, Material's `blog` and `tags` plugins) and logs one INFO line for everything it reads differently or skips. Your job is to turn the site into a clean Sumi site, using that log as the to-do list. Background: [Migrate](https://sumi.mkdocs-ng.org/docs/start/migrate/).
+
+1. Switch: `theme.name: sumi`, add `- sumi` at the end of `plugins`, and replace `mkdocs-material` with `mkdocs-sumi` in the requirements. Keep every plugin that isn't Material's.
+2. Build and collect the to-do list: `mkdocs build 2>&1 | grep -i material`. Run it again after each step below.
+3. Rewrite what the log names:
+
+| Material | Sumi |
+| --- | --- |
+| `theme.palette` list | `palette: auto` (or `light`, `dark`) and `accent:` ([accent colours](https://sumi.mkdocs-ng.org/docs/customize/theme/#accent-colours)) |
+| `theme.features` | `navigation_tabs`, `toc_depth`, `hide` ([theme options](https://sumi.mkdocs-ng.org/docs/customize/theme/)); delete the rest |
+| `theme.icon`, `theme.font` | Delete; `repo_icon` if the repository icon is wrong |
+| `pymdownx.emoji` with `emoji_index`/`emoji_generator: !!python/name:material…` | Delete those two lines, or the whole extension if the site uses no emoji |
+| `:material-x:`, `:octicons-x-16:`, `:fontawesome-solid-x:` | `:lucide-x:` with the closest [Lucide](https://lucide.dev/icons/) name; drop `{ .lg .middle }` |
+| `:fontawesome-brands-x:`, `:simple-x:` | `:brand-x:` ([keys and icons](https://sumi.mkdocs-ng.org/docs/write/keys-icons/)) |
+| Plugins `social`, `privacy`, `offline`, `optimize`, `typeset`, `info`, `projects`, `group` | Delete. `social` → `theme.social_image`; plugins nested in `group` → list them under `plugins` if still wanted |
+| `blog` plugin | Delete it; move `blog_dir` to `sumi: blog: dir:` ([blog](https://sumi.mkdocs-ng.org/docs/pages/blog/)) |
+| `tags` plugin and `<!-- material/tags -->` | Keep for now (Sumi lists tagged pages at the marker), or delete both |
+| `meta` plugin `.meta.yml` | Copy its keys into each page's front matter |
+| `material.extensions.preview` | Delete |
+| Code annotations `# (1)!` + list | Move each note into the text after the block, or a `{.steps}` list |
+| `<div class="grid cards" markdown>` | A link list with `{.cards}` ([cards](https://sumi.mkdocs-ng.org/docs/write/cards/)); the old markup still works |
+| `custom_dir` `main.html` `announce` block | `theme.announcement` |
+| `partials/comments.html` (giscus) | `theme.comments` ([comments](https://sumi.mkdocs-ng.org/docs/run/comments/)); delete the partial |
+| `partials/footer.html`, `partials/copyright.html` | `copyright:` and `theme.footer_links`; delete the partials |
+| A custom home page (`home.html` with `tabs`/`hero` blocks) | `template: landing.html` with `hero:` and `sections:` front matter ([landing pages](https://sumi.mkdocs-ng.org/docs/pages/landing/)) |
+| `extrahead`, `scripts`, `outdated` blocks | Keep; Sumi has them |
+| `hide: [navigation]` | `hide: [sidebar]` |
+
+4. Leave `!!! note`, `=== "Tab"` and the other `pymdownx` syntax as they are unless asked: Sumi styles them. Convert them to `> [!NOTE]` and Sumi tabs only when rewriting a page anyway.
+5. Done when `mkdocs build --strict` passes, the command in step 2 prints nothing, `custom_dir` is empty or gone, and the pages look right in light and dark mode.
 
 ## Taste
 

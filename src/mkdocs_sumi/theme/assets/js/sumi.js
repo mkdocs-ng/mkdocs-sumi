@@ -448,7 +448,7 @@
   var zoom = $('.sumi-zoom');
   if (zoom) {
     $$('.sumi-prose img').forEach(function (img) {
-      if (img.closest('a') || img.closest('.sumi-cards') || img.classList.contains('no-zoom')) return;
+      if (img.closest('a') || img.closest('.sumi-cards') || img.matches('.no-zoom, .twemoji, .emojione')) return;
       img.classList.add('sumi-zoomable');
       img.addEventListener('click', function () {
         var z = $('img', zoom) || zoom.appendChild(doc.createElement('img'));
