@@ -118,6 +118,7 @@ Upload the contents of `site/` to the web root: an S3 bucket, an Nginx or Caddy 
 | Feed | `blog/feed.xml` | When the site has a blog |
 | Print edition | `print/` | See [Print edition](../pages/print.md) |
 | Sitemap | `sitemap.xml` | Full addresses need `site_url` |
+| Robots file | `robots.txt` | Lists the sitemap of every language; written when `site_url` is the root of its host and `docs/` has no `robots.txt` of its own |
 {.compact}
 
 Everything is served from your own domain: Sumi loads no fonts, scripts or styles from a CDN. A site can be copied to a USB stick or an air-gapped network and keeps working, apart from [comments](comments.md) and any [analytics](analytics.md) you turn on.

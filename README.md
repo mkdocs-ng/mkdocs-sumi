@@ -48,6 +48,21 @@ plugins:
 mkdocs serve
 ```
 
+### With a coding agent
+
+Give Claude Code, Codex or any agent that runs shell commands the [Sumi site skill](https://sumi.mkdocs-ng.org/skill.md) and describe your site:
+
+```text
+Build a documentation site with MkDocs NG and the Sumi theme, following https://sumi.mkdocs-ng.org/skill.md
+Site: [name, audience, sections, languages, where it is hosted]
+```
+
+To keep it for every session, save it as a skill:
+
+```sh
+mkdir -p ~/.claude/skills/sumi-site && curl -fsSL https://sumi.mkdocs-ng.org/skill.md -o ~/.claude/skills/sumi-site/SKILL.md
+```
+
 ## Highlights
 
 - **Components in native Markdown.** Callouts are `> [!NOTE]`, steps are a numbered list with `{.steps}`, tabs are fences with `{tab="…"}`. Your source still reads well on GitHub.

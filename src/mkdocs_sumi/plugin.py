@@ -78,6 +78,7 @@ class SumiConfig(base.Config):
     markdown_copy = c.Type(bool, default=True)
     assistant_links = c.ListOfItems(c.Choice(['chatgpt', 'claude']), default=[])
     git_dates = c.Type(bool, default=False)
+    robots_txt = c.Type(bool, default=True)
     blog = c.SubConfig(_BlogConfig)
     print = c.SubConfig(_PrintConfig)
 
@@ -672,6 +673,33 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             self._write_print(config)
         if self.blog_index and self.config.blog.feed and self.posts:
             self._write_feed(config)
+        if self.config.robots_txt:
+            self._write_robots(config)
+
+    def _write_robots(self, config: MkDocsConfig) -> None:
+        """A robots.txt that points crawlers at the sitemap of every language.
+
+        Only for a site at the root of its host, where crawlers look for the file,
+        and never over a robots.txt of the site's own."""
+        try:
+            from mkdocs import languages as ng_languages
+        except ImportError:  # MkDocs NG before 1.11
+            ng_languages = None
+        lang = ng_languages.current(config) if ng_languages else None
+        if lang is not None and not lang.default:
+            return
+        site = config.site_url or ''
+        parts = urlsplit(site)
+        path = os.path.join(config.site_dir, 'robots.txt')
+        if not parts.netloc or parts.path.strip('/') or os.path.exists(path):
+            return
+        root = site.rstrip('/') + '/'
+        maps = [root + 'sitemap.xml']
+        for other in config.get('languages') or []:
+            if not other.default and other.path:
+                maps.append(root + other.path.strip('/') + '/sitemap.xml')
+        text = 'User-agent: *\nAllow: /\n\n' + ''.join(f'Sitemap: {m}\n' for m in maps)
+        utils.write_file(text.encode('utf-8'), path)
 
     def _write_print(self, config: MkDocsConfig) -> None:
         from mkdocs.commands.build import get_context

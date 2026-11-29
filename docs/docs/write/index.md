@@ -4,7 +4,7 @@ description: An overview of every component Sumi adds to Markdown, and the one r
 
 # Writing with Sumi
 
-Sumi adds sixteen components to Markdown. None of them introduces new syntax that breaks on GitHub: each one is a blockquote, a list, a table, an image or a code fence, sometimes followed by a single attribute line in braces.
+Sumi adds eighteen components to Markdown. None of them introduces new syntax that breaks on GitHub: each one is a blockquote, a list, a table, an image or a code fence, sometimes followed by a single attribute line in braces.
 
 ```markdown
 1. Install the theme
@@ -22,6 +22,8 @@ If a renderer does not know Sumi, the reader still sees a numbered list. Sumi se
 | Code block with title | ```` ```py title="app.py" ```` | [Code blocks](code.md) |
 | Tabs | ```` ```sh {tab="Linux"} ```` | [Tabs](tabs.md) |
 | Steps | ordered list + `{.steps}` | [Steps](steps.md) |
+| Timeline | definition list + `{.timeline}` | [Timelines](timeline.md) |
+| Update entry | heading + `{.update date="…"}` | [Updates](timeline.md#update-entries) |
 | Cards | bullet list of links + `{.cards}` | [Cards](cards.md) |
 | Fields | table + `{.fields}` | [Fields](fields.md) |
 | Table options | table + `{.wide}`, `{caption="…"}` | [Tables](tables.md) |

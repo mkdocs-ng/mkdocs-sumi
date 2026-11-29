@@ -118,6 +118,7 @@ Netlify 会为每个 pull request 构建一个预览。
 | 订阅源 | `blog/feed.xml` | 站点有博客时生成 |
 | 打印版 | `print/` | 见[打印版](../pages/print.md) |
 | 站点地图 | `sitemap.xml` | 完整的地址需要 `site_url` |
+| robots 文件 | `robots.txt` | 列出每种语言的 sitemap；当 `site_url` 是域名根目录、且 `docs/` 里没有自己的 `robots.txt` 时生成 |
 {.compact}
 
 所有内容都从你自己的域名提供：Sumi 不从 CDN 加载任何字体、脚本或样式。站点可以拷到 U 盘或隔离网络中继续使用，只有[评论](comments.md)和你打开的[访问统计](analytics.md)除外。

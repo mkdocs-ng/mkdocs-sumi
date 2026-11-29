@@ -13,7 +13,7 @@ def md():
     def render(text: str, **config) -> str:
         return markdown.markdown(
             textwrap.dedent(text),
-            extensions=['attr_list', 'admonition', 'md_in_html', 'tables', 'toc', 'fenced_code', 'codehilite',
+            extensions=['attr_list', 'admonition', 'def_list', 'md_in_html', 'tables', 'toc', 'fenced_code', 'codehilite',
                         'mkdocs_sumi.markdown.extension'],
             extension_configs={
                 'codehilite': {'css_class': 'highlight', 'guess_lang': False},

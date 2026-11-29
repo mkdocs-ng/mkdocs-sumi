@@ -10,6 +10,7 @@ from __future__ import annotations
 import functools
 import http.server
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -104,6 +105,23 @@ def test_palette_highlights_without_breaking_the_markup(base_url, page):
     for broken in ('&quot;', '&amp;', '&lt;', 'mark>'):
         assert broken not in text
     assert page.locator('.sumi-palette-results mark mark').count() == 0
+
+
+def test_palette_matches_words_and_fixes_typos(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'docs/', wait_until='networkidle')
+    page.keyboard.press('Control+k')
+    page.keyboard.type('port')
+    sync_api.expect(page.locator('.sumi-palette-item').first).to_be_visible()
+    # A short word matches at the start of a word only: never the "port" of "support".
+    before = page.eval_on_selector_all(
+        '.sumi-palette-results mark',
+        "els => els.map(m => (m.previousSibling && m.previousSibling.textContent || ' ').slice(-1))")
+    assert before and all(not c.isalnum() for c in before)
+    page.keyboard.press('Escape')
+    page.keyboard.press('Control+k')
+    page.keyboard.type('mermiad')
+    sync_api.expect(page.locator('.sumi-palette-results mark').first).to_have_text(re.compile('^mermaid$', re.I))
 
 
 def test_tabs_sync_and_persist(base_url, page):

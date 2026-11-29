@@ -9,7 +9,7 @@ Sumi is a documentation theme for [MkDocs](https://github.com/mkdocs-ng/mkdocs).
 - :lucide-rocket: [Install](start/install.md)
   Add Sumi to an existing MkDocs project in two lines of configuration.
 - :lucide-pen-line: [Write](write/index.md)
-  Sixteen components, all written in native Markdown.
+  Eighteen components, all written in native Markdown.
 - :lucide-layout-template: [Pages](pages/landing.md)
   Landing pages, a blog, release downloads and a print edition.
 - :lucide-sliders-horizontal: [Customize](customize/theme.md)

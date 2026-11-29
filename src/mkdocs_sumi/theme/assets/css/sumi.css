@@ -16,6 +16,10 @@
 @font-face { font-family: "Inter"; font-style: italic; font-weight: 100 900; font-display: swap;
   src: url("../fonts/inter-latin-ext-wght-italic.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF; }
+/* Local only: no CJK font is ever downloaded. Limited to Han, kana and CJK punctuation. */
+@font-face { font-family: "Sumi Kai"; font-style: italic; font-weight: 100 900;
+  src: local("Kaiti SC"), local("STKaiti"), local("KaiTi"), local("Kaiti"), local("BiauKai"), local("AR PL UKai CN"), local("AR PL UKai TW");
+  unicode-range: U+2E80-2FFF, U+3000-303F, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FF60; }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap;
   src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD, U+2500-257F; }
@@ -436,7 +440,16 @@ html[data-layout="wide"] .sumi-article { max-width: none; }
 .sumi-prose h3 { margin: 2em 0 .6em; font-size: 1.22rem; }
 :is(:lang(zh), :lang(ja), :lang(ko)) .sumi-prose { line-height: 1.85; letter-spacing: .01em; }
 :is(:lang(zh), :lang(ja), :lang(ko)) :is(.sumi-prose :is(h1, h2, h3, h4), .sumi-hero-title, .sumi-land-head h2) { letter-spacing: 0; }
-:is(:lang(zh), :lang(ja), :lang(ko)) .sumi-prose em { font-style: normal; font-weight: 600; }
+:is(:lang(zh), :lang(ja), :lang(ko)) .sumi-prose em { font-family: inherit; font-style: normal; font-weight: 600; }
+/* A quarter-em gap where Han meets Latin letters or digits (中文English 123), drawn by the
+   browser where it can and never added to a space already typed; headings wrap evenly and
+   paragraphs avoid a lone last word. */
+.sumi-prose { text-autospace: normal; }
+.sumi-prose :is(h1, h2, h3, h4) { text-wrap: balance; }
+.sumi-prose :is(p, li, dd, blockquote, figcaption) { text-wrap: pretty; }
+/* Han is never slanted: Chinese inside an <em> on an English page takes the reader's own Kai,
+   which is upright by design, while the Latin around it keeps Inter's italic. */
+.sumi-prose em { font-family: "Sumi Kai", var(--sumi-font); }
 .sumi-prose h4 { margin: 1.8em 0 .5em; font-size: 1.05rem; }
 .sumi-prose h5, .sumi-prose h6 { margin: 1.6em 0 .5em; font-size: .95rem; color: var(--sumi-fg-2); }
 .sumi-prose h1 + p { font-size: 1.12rem; color: var(--sumi-fg-2); line-height: 1.7; }
@@ -644,6 +657,49 @@ details.sumi-callout[open] > summary::after, .sumi-prose details[open]:where(:no
 .sumi-steps > li:last-child::after { display: none; }
 .sumi-steps > li > p:first-child { margin-top: 0; font-weight: 600; color: var(--sumi-fg); }
 .sumi-steps > li > :not(p:first-child) { font-weight: 400; }
+
+/* ── Timeline and update entries ─────────────────────────────────────── */
+/* A definition list + {.timeline}: the terms (dates) in a column, the entries on an axis. */
+.sumi-prose dl.sumi-timeline { display: grid; grid-template-columns: max-content minmax(0, 1fr); margin: 1.6em 0; }
+.sumi-timeline > dt {
+  grid-column: 1; padding-inline-end: 1.5em; color: var(--sumi-fg-2); font-size: .9em; font-weight: 600; line-height: 1.95;
+  font-variant-numeric: tabular-nums; text-align: end; white-space: nowrap;
+}
+.sumi-prose .sumi-timeline > dd { position: relative; grid-column: 2; margin: 0; padding-block: 0 1.5em; padding-inline: 1.6em 0; color: var(--sumi-fg); }
+.sumi-timeline > dd::after { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 1px; background: var(--sumi-line-2); }
+.sumi-timeline > dt + dd::before {
+  content: ""; position: absolute; z-index: 1; inset-inline-start: -4px; top: .55em; width: 9px; height: 9px; box-sizing: border-box;
+  border: 2px solid var(--sumi-accent); border-radius: 50%; background: var(--sumi-bg);
+}
+.sumi-timeline > dt:first-child + dd::after { top: .9em; }
+.sumi-timeline > dd:last-child { padding-bottom: 0; }
+.sumi-timeline > dd:last-child::after { bottom: auto; height: .9em; }
+.sumi-timeline > dt:first-child + dd:last-child::after { display: none; }
+.sumi-timeline > dd > :first-child { margin-top: 0; }
+.sumi-timeline > dd > :last-child { margin-bottom: 0; }
+@media (max-width: 640px) {
+  .sumi-prose dl.sumi-timeline { display: block; margin-inline-start: 4px; padding-inline-start: 0; }
+  .sumi-timeline > dt { position: relative; padding-inline: calc(1.6em / .9) 0; text-align: start; line-height: 1.7; }
+  .sumi-timeline > dt::after { content: ""; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 1px; background: var(--sumi-line-2); }
+  .sumi-timeline > dt:first-child::after { top: .85em; }
+  .sumi-timeline > dt::before {
+    content: ""; position: absolute; z-index: 1; inset-inline-start: -4px; top: .5em; width: 9px; height: 9px; box-sizing: border-box;
+    border: 2px solid var(--sumi-accent); border-radius: 50%; background: var(--sumi-bg);
+  }
+  .sumi-prose .sumi-timeline > dd { padding-block: .2em 1.3em; }
+  .sumi-timeline > dt + dd::before { display: none; }
+  .sumi-timeline > dt:first-child + dd::after { top: 0; }
+  .sumi-timeline > dd:last-child::after { display: none; }
+}
+
+/* A heading + {.update date="…" tags="…"}: a changelog entry with a date and tags under it. */
+.sumi-prose .sumi-update { margin-bottom: .3em; }
+.sumi-prose .sumi-update-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 1.1em; color: var(--sumi-fg-3);
+  font-size: 13.5px; line-height: 1.5; font-variant-numeric: tabular-nums;
+}
+.sumi-update-meta time { margin-inline-end: 2px; }
+.sumi-update-tag { padding: 1px 9px; border: 1px solid var(--sumi-line-2); border-radius: 999px; color: var(--sumi-fg-2); font-size: 12px; font-weight: 550; }
 
 /* ── Cards ──────────────────────────────────────────────────────────────── */
 .sumi-prose ul.sumi-cards {
