@@ -424,6 +424,21 @@ def test_multi_language_site(tmp_path):
     # The language menu links to the same page in the other language.
     assert 'href="../../guide/" hreflang="en"' in guide
     assert 'sumi-untranslated' not in (out / 'guide' / 'index.html').read_text(encoding='utf-8')
+    robots = (out / 'robots.txt').read_text(encoding='utf-8')
+    assert 'Sitemap: https://example.com/sitemap.xml\n' in robots
+    assert 'Sitemap: https://example.com/zh/sitemap.xml\n' in robots
+    assert not (out / 'zh' / 'robots.txt').exists()
+
+
+def test_robots_txt(tmp_path):
+    """Written at the root of a host only, and never over the site's own."""
+    out = _site(tmp_path / 'a', {'index.md': '# Home\n'}, BASIC)
+    assert (out / 'robots.txt').read_text(encoding='utf-8') == (
+        'User-agent: *\nAllow: /\n\nSitemap: https://example.com/sitemap.xml\n')
+    sub = _site(tmp_path / 'b', {'index.md': '# Home\n'}, BASIC.replace('https://example.com/', 'https://example.com/docs/'))
+    assert not (sub / 'robots.txt').exists()
+    own = _site(tmp_path / 'c', {'index.md': '# Home\n', 'robots.txt': 'User-agent: *\nDisallow: /\n'}, BASIC)
+    assert (own / 'robots.txt').read_text(encoding='utf-8') == 'User-agent: *\nDisallow: /\n'
 
 
 def test_theme_env_from_other_plugins(tmp_path):

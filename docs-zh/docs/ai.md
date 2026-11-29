@@ -56,6 +56,25 @@ plugins:
 > [!NOTE]
 > 助手链接默认关闭：点击时会把页面地址发送给第三方服务。
 
+## 用编码代理建站 {#build-a-site-with-a-coding-agent}
+
+[`skill.md`](https://sumi.mkdocs-ng.org/skill.md) 是给 Claude Code、Codex 等编码代理用的技能文件：写明 Sumi 能做什么、每个组件怎么写，以及每项任务该看文档的哪一页。把它的地址连同你的站点描述一起交给代理即可：
+
+```text
+用 MkDocs NG 和 Sumi 主题建一个文档站，按照 https://sumi.mkdocs-ng.org/skill.md 来做
+站点：[名称、读者、栏目、语言、部署在哪里]
+```
+
+想让以后的每次会话都能用上，就把它存到代理读取技能的位置：
+
+```sh {tab="Claude Code"}
+mkdir -p ~/.claude/skills/sumi-site && curl -fsSL https://sumi.mkdocs-ng.org/skill.md -o ~/.claude/skills/sumi-site/SKILL.md
+```
+
+```sh {tab="Codex"}
+mkdir -p ~/.codex/skills/sumi-site && curl -fsSL https://sumi.mkdocs-ng.org/skill.md -o ~/.codex/skills/sumi-site/SKILL.md
+```
+
 ## 为什么原生 Markdown 在这里很重要 {#why-native-markdown-matters-here}
 
 用私有语法写的组件，比如 MDX、短代码或 HTML 小部件，到了智能体那里要么是一堆需要解读的原始标记，要么干脆丢失。Sumi 的组件是普通 Markdown 加一行属性，所以 Markdown 副本读起来很自然：提示框是引用，步骤是编号列表，标签页是带标签的连续代码块。

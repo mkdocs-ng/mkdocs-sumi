@@ -47,6 +47,7 @@ languages:
           - 代码块: docs/write/code.md
           - 标签页: docs/write/tabs.md
           - 步骤: docs/write/steps.md
+          - 时间线与更新条目: docs/write/timeline.md
           - 卡片: docs/write/cards.md
           - 字段: docs/write/fields.md
           - 表格: docs/write/tables.md
@@ -84,6 +85,10 @@ languages:
       - 发布记录: releases.md
       - 博客: blog/index.md
 
+# Publishes skill/SKILL.md, the site-building skill for coding agents, at /skill.md.
+hooks:
+  - hooks/publish_skill.py
+
 markdown_extensions:
   - toc:
       permalink: "#"
@@ -112,6 +117,7 @@ nav:
       - Code blocks: docs/write/code.md
       - Tabs: docs/write/tabs.md
       - Steps: docs/write/steps.md
+      - Timelines and updates: docs/write/timeline.md
       - Cards: docs/write/cards.md
       - Fields: docs/write/fields.md
       - Tables: docs/write/tables.md

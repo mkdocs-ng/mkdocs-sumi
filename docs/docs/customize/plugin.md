@@ -27,6 +27,7 @@ plugins:
 | `markdown_copy` | boolean | `true` | Show **Copy as Markdown** and **View as Markdown** when a Markdown copy of the page exists. |
 | `assistant_links` | list | `[]` | Add "Open in Claude" or "Open in ChatGPT" to the page menu: `claude`, `chatgpt`. Off by default, because they send the page address to a third party. |
 | `git_dates` | boolean | `false` | Show "Last updated" from the last Git commit that touched each page. One `git log` runs per build. |
+| `robots_txt` | boolean | `true` | Write a `robots.txt` that lists the sitemap of every language, when `site_url` is the root of its host. A `robots.txt` in `docs/` is published instead. |
 | `blog.enabled` | boolean | `true` | Treat files under `blog.dir` as posts. |
 | `blog.dir` | string | `blog` | The blog folder under `docs/`. |
 | `blog.feed` | boolean | `true` | Write an Atom feed to `blog/feed.xml`. |

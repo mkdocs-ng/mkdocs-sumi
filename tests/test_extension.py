@@ -214,3 +214,25 @@ def test_echarts_canvas_is_named_for_screen_readers(md):
     assert 'role="img" aria-label="Build time"' in md('```echarts\ntitle: {text: Build time}\nseries: []\n```')
     # With no name at all, the canvas is not announced as an unnamed image.
     assert 'role="img"' not in md('```echarts\nseries: []\n```')
+
+
+def test_timeline(md):
+    html = md('2026-04\n:   Forked.\n\n2026-11\n:   Sumi.\n{.timeline}')
+    assert '<dl class="sumi-timeline">' in html
+    assert '<dt>2026-04</dt>' in html and '{.timeline' not in html
+
+
+def test_update_entry_under_and_on_the_heading(md):
+    under = md('## Search\n{.update date="2026-11-29" tags="Search, Fix"}\n\nText.')
+    assert '<h2 class="sumi-update" id="search">Search</h2>' in under
+    assert '<time datetime="2026-11-29">November 29, 2026</time>' in under
+    assert under.count('class="sumi-update-tag"') == 2 and '>Fix</span>' in under
+    inline = md('## Search {.update date="2026-11-29"}', language='zh')
+    assert 'class="sumi-update"' in inline and '2026年11月29日' in inline
+    assert '{.update' not in inline and 'sumi-update-tag' not in inline
+
+
+def test_update_entry_drops_a_bad_date(md, caplog):
+    html = md('## Old\n{.update date="2026-02-30" tags="A"}')
+    assert '<time' not in html and '>A</span>' in html
+    assert 'not a YYYY-MM-DD date' in caplog.text

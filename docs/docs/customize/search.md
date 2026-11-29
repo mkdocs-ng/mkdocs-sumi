@@ -15,14 +15,16 @@ plugins:
 ## How results are ranked
 
 - Every page and every section heading is a result, so a match takes you straight to the right place.
-- Matches in titles rank above matches in text; a title that starts with your query ranks highest.
-- All words must match. Matching words are highlighted in the result and in a snippet of the text.
+- Words match from the start of a word: `port` finds *ports* and *Port*, not *support*. From five letters on, a word also matches inside longer words, so `script` finds *JavaScript*.
+- Matches in titles rank above matches in text; a title that starts with your query ranks highest. Words typed together and found together, such as `dark mode`, rank above the same words found apart.
+- Every word must match, except small words such as *how*, *to* and *the*: `how to deploy` finds the *Deploy* page. Matching words are highlighted in the result and in a snippet of the text.
+- A word that matches nothing is corrected when one typo away from a word on the site: `serach` finds *Search*. Two swapped letters count as one typo.
 
 The index is loaded the first time the palette opens, not with the page.
 
 ## Chinese, Japanese and Korean
 
-Text in CJK scripts has no spaces between words, so word-based search finds nothing. Sumi matches CJK text as substrings: searching for `安装` finds *安装指南* and *如何安装*. Mixed queries such as `mkdocs 主题` are split into a Latin term and a CJK term.
+Text in CJK scripts has no spaces between words, so word-based search finds nothing. Sumi matches CJK text as substrings: searching for `安装` finds *安装指南* and *如何安装*. A longer query is split into words by the browser, so `代码块复制` finds a page that says *代码块的复制按钮*; a page with the exact phrase ranks higher. Mixed queries such as `mkdocs 主题` are split into a Latin term and a CJK term.
 
 ## Commands
 

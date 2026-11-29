@@ -740,50 +740,137 @@
     }).catch(function () { index = []; return index; });
     return loading;
   }
+  // Words a question carries without meaning much: they rank a page higher
+  // when present but never rule one out ("how to deploy" still finds "Deploy").
+  var STOP = { a: 1, an: 1, and: 1, are: 1, can: 1, do: 1, does: 1, for: 1, how: 1, i: 1, in: 1, is: 1, of: 1, on: 1, or: 1, the: 1, to: 1, what: 1, with: 1, '如何': 1, '怎么': 1, '怎样': 1, '什么': 1, '的': 1, '是': 1, '吗': 1, '呢': 1 };
+  var CJK_RUN = /[぀-ヿ㐀-䶿一-鿿가-힯]+|[^぀-ヿ㐀-䶿一-鿿가-힯]+/g;
+  var WORDCH = /[\p{L}\p{N}]/u;
+  var segmenter = null;
+  try { if (window.Intl && Intl.Segmenter) segmenter = new Intl.Segmenter(doc.documentElement.lang || 'zh', { granularity: 'word' }); } catch (e) { segmenter = null; }
+  // A query becomes terms. Latin words match at the start of a word ("port"
+  // finds "ports" but not "support"; from five letters, inside compounds too).
+  // A run of Chinese, Japanese or Korean is split into words where the browser
+  // can, so "连接池超时" no longer has to appear exactly as typed.
   function terms(q) {
     var out = [];
     q.toLowerCase().split(/\s+/).forEach(function (w) {
       if (!w) return;
-      if (CJK.test(w)) {
-        // Split mixed runs: CJK sequences are matched as substrings.
-        (w.match(/[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]+|[^\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]+/g) || []).forEach(function (p) { out.push(p); });
-      } else out.push(w);
+      (w.match(CJK_RUN) || []).forEach(function (p) {
+        if (!CJK.test(p)) { p = p.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || p; out.push({ w: p, word: p.length < 5 && WORDCH.test(p.charAt(0)), stop: !!STOP[p] }); return; }
+        var parts = [];
+        if (segmenter && p.length > 2) {
+          for (var it = segmenter.segment(p)[Symbol.iterator](), s = it.next(); !s.done; s = it.next()) parts.push(s.value.segment);
+        }
+        if (parts.length < 2) { out.push({ w: p, cjk: true, stop: !!STOP[p] }); return; }
+        parts.forEach(function (s) { out.push({ w: s, cjk: true, stop: !!STOP[s] || s.length < 2, run: p }); });
+      });
     });
+    // A query of nothing but stop words still has to match something.
+    if (out.length && out.every(function (x) { return x.stop; })) out.forEach(function (x) { x.stop = false; });
     return out;
+  }
+  // First place `t` matches in `hay` (both lower case), or -1.
+  function find(hay, t, from) {
+    var i = hay.indexOf(t.w, from || 0);
+    if (!t.word) return i;
+    while (i > 0 && WORDCH.test(hay.charAt(i - 1))) i = hay.indexOf(t.w, i + 1);
+    return i;
+  }
+  function count(hay, t) {
+    for (var n = 0, i = find(hay, t); i >= 0 && n < 5; i = find(hay, t, i + t.w.length)) n++;
+    return n;
   }
   // Mark every term in one pass over the raw text, then escape each piece: marking
   // escaped HTML term by term matched inside "&quot;" and inside earlier <mark>s.
   function highlight(text, ts) {
-    var words = ts.filter(Boolean).sort(function (a, b) { return b.length - a.length; })
-      .map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); });
-    if (!words.length) return esc(text);
-    return String(text).split(new RegExp('(' + words.join('|') + ')', 'ig')).map(function (part, i) {
-      return i % 2 ? '<mark>' + esc(part) + '</mark>' : esc(part);
-    }).join('');
+    text = String(text);
+    var lx = text.toLowerCase(), marks = [];
+    ts.forEach(function (t) {
+      if (typeof t === 'string') t = { w: t };
+      if (!t.w) return;
+      for (var i = find(lx, t); i >= 0; i = find(lx, t, i + t.w.length)) marks.push([i, i + t.w.length]);
+    });
+    if (!marks.length) return esc(text);
+    marks.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+    var out = '', at = 0;
+    marks.forEach(function (m) {
+      if (m[1] <= at) return;
+      var s = Math.max(m[0], at);
+      out += esc(text.slice(at, s)) + '<mark>' + esc(text.slice(s, m[1])) + '</mark>';
+      at = m[1];
+    });
+    return out + esc(text.slice(at));
   }
   function snippet(text, ts) {
     var lx = text.toLowerCase(), pos = -1;
-    for (var i = 0; i < ts.length && pos < 0; i++) pos = lx.indexOf(ts[i]);
+    for (var i = 0; i < ts.length && pos < 0; i++) if (!ts[i].stop) pos = find(lx, ts[i]);
     if (pos < 0) return text.slice(0, 140);
     var start = Math.max(0, pos - 50);
     return (start ? '…' : '') + text.slice(start, start + 160) + (start + 160 < text.length ? '…' : '');
   }
-  function searchDocs(q) {
-    var ts = terms(q);
-    if (!ts.length) return [];
-    var scored = [];
+  // Spelling fallback: a Latin word that matches nothing is swapped for the most
+  // common indexed word one edit away (a swap of two letters counts as one).
+  var vocab = null;
+  function oneEdit(a, b) {
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1 || a === b) return false;
+    var i = 0;
+    while (i < la && i < lb && a.charAt(i) === b.charAt(i)) i++;
+    if (la === lb) {
+      return a.slice(i + 1) === b.slice(i + 1)
+        || (a.charAt(i) === b.charAt(i + 1) && a.charAt(i + 1) === b.charAt(i) && a.slice(i + 2) === b.slice(i + 2));
+    }
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+  function correct(w) {
+    if (!vocab) {
+      vocab = {};
+      (index || []).forEach(function (d) {
+        (d.lt + ' ' + d.lx).split(/[^\p{L}\p{N}]+/u).forEach(function (x) { if (x.length > 2 && !CJK.test(x)) vocab[x] = (vocab[x] || 0) + 1; });
+      });
+    }
+    var best = null, n = 0;
+    for (var x in vocab) if (vocab[x] > n && oneEdit(w, x)) { best = x; n = vocab[x]; }
+    return best;
+  }
+  function scoreAll(ts, q) {
+    var phrase = q.toLowerCase().replace(/\s+/g, ' ').trim();
+    var multi = phrase.indexOf(' ') > 0, scored = [];
     (index || []).forEach(function (d) {
-      var score = 0;
+      var score = 0, pl = d.page.toLowerCase();
       for (var i = 0; i < ts.length; i++) {
-        var w = ts[i], inTitle = d.lt.indexOf(w), inText = d.lx.indexOf(w);
-        if (inTitle < 0 && inText < 0 && d.page.toLowerCase().indexOf(w) < 0) return;
-        if (inTitle === 0) score += 14; else if (inTitle > 0) score += 9;
-        if (inText >= 0) score += 2 + Math.min(3, d.lx.split(w).length - 2) * 0.5;
+        var t = ts[i], inTitle = find(d.lt, t), inText = find(d.lx, t);
+        if (inTitle < 0 && inText < 0 && find(pl, t) < 0) { if (t.stop) continue; return; }
+        var weight = t.stop ? 0.3 : 1;
+        if (inTitle === 0) score += 14 * weight; else if (inTitle > 0) score += 9 * weight;
+        if (inText >= 0) score += (2 + Math.min(3, count(d.lx, t) - 1) * 0.5) * weight;
       }
-      if (d.lt === q.toLowerCase()) score += 10;
+      if (d.lt === phrase) score += 10;
+      // Words typed together and found together: an adjacent phrase ranks higher.
+      if (multi && (d.lt.indexOf(phrase) >= 0 || d.lx.indexOf(phrase) >= 0)) score *= 1.5;
+      if (ts.some(function (t) { return t.run && (d.lt.indexOf(t.run) >= 0 || d.lx.indexOf(t.run) >= 0); })) score *= 1.5;
       if (!d.section) score += 1.5;
       scored.push({ d: d, s: score });
     });
+    return scored;
+  }
+  function searchDocs(q) {
+    var ts = terms(q);
+    if (!ts.length) return [];
+    var scored = scoreAll(ts, q);
+    if (!scored.length) {
+      var fixed = false;
+      ts = ts.map(function (t) {
+        if (t.cjk || t.stop || t.w.length < 4) return t;
+        var probe = scoreAll([t], t.w);
+        if (probe.length) return t;
+        var c = correct(t.w);
+        if (!c) return t;
+        fixed = true;
+        return { w: c, word: c.length < 5 };
+      });
+      if (fixed) scored = scoreAll(ts, ts.map(function (t) { return t.w; }).join(' '));
+    }
     scored.sort(function (a, b) { return b.s - a.s; });
     return scored.slice(0, 40).map(function (x) {
       var d = x.d;
@@ -799,7 +886,7 @@
     var ts = terms(q);
     return (S.nav || []).filter(function (n) {
       var hay = (n.t + ' ' + n.s).toLowerCase();
-      return ts.every(function (w) { return hay.indexOf(w) >= 0; });
+      return ts.every(function (t) { return t.stop || find(hay, t) >= 0; });
     }).slice(0, 30).map(function (n) {
       return { kind: 'doc', icon: n.x ? 'link' : 'file', href: n.x ? n.u : url(n.u), title: highlight(n.t, ts), path: esc(n.s) };
     });

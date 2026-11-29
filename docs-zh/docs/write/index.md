@@ -4,7 +4,7 @@ description: Sumi 为 Markdown 增加的所有组件概览，以及它们共同�
 
 # 用 Sumi 写作
 
-Sumi 为 Markdown 增加了十六个组件。它们都没有引入会在 GitHub 上失效的新语法：每个组件都是引用块、列表、表格、图片或代码块，有时下面再跟一行花括号里的属性。
+Sumi 为 Markdown 增加了十八个组件。它们都没有引入会在 GitHub 上失效的新语法：每个组件都是引用块、列表、表格、图片或代码块，有时下面再跟一行花括号里的属性。
 
 ```markdown
 1. 安装主题
@@ -22,6 +22,8 @@ Sumi 为 Markdown 增加了十六个组件。它们都没有引入会在 GitHub 
 | 带标题的代码块 | ```` ```py title="app.py" ```` | [代码块](code.md) |
 | 标签页 | ```` ```sh {tab="Linux"} ```` | [标签页](tabs.md) |
 | 步骤 | 有序列表 + `{.steps}` | [步骤](steps.md) |
+| 时间线 | 定义列表 + `{.timeline}` | [时间线](timeline.md) |
+| 更新条目 | 标题 + `{.update date="…"}` | [更新条目](timeline.md#update-entries) |
 | 卡片 | 链接组成的无序列表 + `{.cards}` | [卡片](cards.md) |
 | 字段表 | 表格 + `{.fields}` | [字段](fields.md) |
 | 表格选项 | 表格 + `{.wide}`、`{caption="…"}` | [表格](tables.md) |

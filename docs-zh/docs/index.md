@@ -9,7 +9,7 @@ Sumi 是 [MkDocs](https://github.com/mkdocs-ng/mkdocs) 的文档主题。它把�
 - :lucide-rocket: [安装](start/install.md)
   两行配置，把 Sumi 加到现有的 MkDocs 项目中。
 - :lucide-pen-line: [写作](write/index.md)
-  十六个组件，全部用原生 Markdown 书写。
+  十八个组件，全部用原生 Markdown 书写。
 - :lucide-layout-template: [页面类型](pages/landing.md)
   首页、博客、发布下载页和打印版。
 - :lucide-sliders-horizontal: [自定义](customize/theme.md)

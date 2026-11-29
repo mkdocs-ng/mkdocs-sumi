@@ -14,6 +14,8 @@ copy that MkDocs publishes for LLMs:
 - ```` ```filetree ```` and ```` ```mermaid ```` fences become a file tree and a diagram;
 - ```` ```echarts ```` (YAML or JSON) and ```` ```markmap ```` fences become a chart and a mind map;
 - `{.gallery}` after a list of images makes an image grid;
+- `{.timeline}` after a definition list makes a timeline;
+- `{.update date="…" tags="…"}` under a heading makes it a dated changelog entry;
 - `**New**{.badge}` is a status badge (plain `attr_list`, styled by the theme);
 - `$…$` and `$$…$$` are math, rendered by KaTeX in the browser;
 - `++Ctrl+K++` is a key chord and `:lucide-rocket:` an inline icon.
@@ -21,6 +23,8 @@ copy that MkDocs publishes for LLMs:
 
 from __future__ import annotations
 
+import datetime
+import logging
 import re
 import xml.etree.ElementTree as etree
 from html import escape
@@ -32,9 +36,12 @@ from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
 from markdown.util import AtomicString
 
+from mkdocs_sumi.i18n import format_date
 from mkdocs_sumi.icons import has_icon, icon
 from mkdocs_sumi.markdown import charts, filetree
 from mkdocs_sumi.markdown.attrs import Attrs, match_attr_line, parse_attrs
+
+log = logging.getLogger('mkdocs.plugins.sumi')
 
 # ---------------------------------------------------------------------------
 # Callout vocabulary
@@ -397,6 +404,8 @@ class ComponentTreeprocessor(Treeprocessor):
             cols = values.pop('cols', None)
             if cols:
                 el.set('style', f'--cols:{int(cols) if cols.isdigit() else 3}')
+        if el.tag == 'dl' and 'timeline' in classes:
+            classes[classes.index('timeline')] = 'sumi-timeline'
         if el.tag == 'ul' and 'checklist' in classes:
             classes[classes.index('checklist')] = 'sumi-checklist'
         if el.tag == 'table':
@@ -563,6 +572,66 @@ class ComponentTreeprocessor(Treeprocessor):
         return box
 
 
+_HEADINGS = ('h1', 'h2', 'h3', 'h4', 'h5', 'h6')
+_DATE_RE = re.compile(r'^(\d{4})-(\d{2})-(\d{2})$')
+
+
+def _update_date(text: str, language: str) -> str | None:
+    m = _DATE_RE.match(text)
+    if not m:
+        return None
+    try:
+        d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+    return format_date(d.year, d.month, d.day, language)
+
+
+class UpdateTreeprocessor(Treeprocessor):
+    """`{.update date="…" tags="…"}` headings: a date and tag line under the heading.
+
+    Runs after `attr_list`, so the attributes may sit on a line of their own
+    under the heading or at the end of the heading itself. The heading keeps
+    its text and anchor, so the table of contents and search are unchanged.
+    """
+
+    def __init__(self, md: Markdown, ext: SumiExtension):
+        super().__init__(md)
+        self.ext = ext
+
+    def run(self, root: etree.Element) -> None:
+        for parent in root.iter():
+            for k, el in reversed(list(enumerate(parent))):
+                if el.tag in _HEADINGS and 'update' in (el.get('class') or '').split():
+                    meta = self._meta(el)
+                    if meta is not None:
+                        parent.insert(k + 1, meta)
+
+    def _meta(self, h: etree.Element) -> etree.Element | None:
+        classes = ['sumi-update' if c == 'update' else c for c in h.get('class', '').split()]
+        h.set('class', ' '.join(classes))
+        date, tags = h.attrib.pop('date', None), h.attrib.pop('tags', None)
+        meta = etree.Element('p', {'class': 'sumi-update-meta'})
+        last = None
+        if date:
+            label = _update_date(date.strip(), self.ext.getConfig('language'))
+            if label:
+                last = etree.SubElement(meta, 'time', {'datetime': date.strip()})
+                last.text = label
+            else:
+                log.warning("Sumi: update date '%s' under '%s' is not a YYYY-MM-DD date; it is left out.",
+                            date, ''.join(h.itertext()).strip())
+        for tag in (t.strip() for t in (tags or '').split(',')):
+            if not tag:
+                continue
+            if last is not None:
+                last.tail = ' '
+            last = etree.SubElement(meta, 'span', {'class': 'sumi-update-tag'})
+            last.text = tag
+        meta.tail = '\n'
+        return meta if len(meta) else None
+
+
 class ImageTreeprocessor(Treeprocessor):
     """Lazy-load content images once inline images exist."""
 
@@ -606,6 +675,8 @@ class SumiExtension(Extension):
         if self.getConfig('icons'):
             md.inlinePatterns.register(IconInline(r':((?:lucide|brand)-[a-z0-9-]+):', md), 'sumi_icons', 184)
         md.treeprocessors.register(ComponentTreeprocessor(md, self), 'sumi_components', 25)
+        # After attr_list (8), before toc (5).
+        md.treeprocessors.register(UpdateTreeprocessor(md, self), 'sumi_updates', 7)
         md.treeprocessors.register(ImageTreeprocessor(md), 'sumi_images', 1)
 
 

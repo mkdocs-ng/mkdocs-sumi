@@ -56,6 +56,25 @@ plugins:
 > [!NOTE]
 > Assistant links are off by default: they send the page address to a third-party service when clicked.
 
+## Build a site with a coding agent
+
+[`skill.md`](https://sumi.mkdocs-ng.org/skill.md) is a skill for coding agents such as Claude Code and Codex: what Sumi offers, how to write each component, and which page of these docs explains each task. Hand its address to an agent with a description of your site:
+
+```text
+Build a documentation site with MkDocs NG and the Sumi theme, following https://sumi.mkdocs-ng.org/skill.md
+Site: [name, audience, sections, languages, where it is hosted]
+```
+
+To keep it for every session, save it where your agent looks for skills:
+
+```sh {tab="Claude Code"}
+mkdir -p ~/.claude/skills/sumi-site && curl -fsSL https://sumi.mkdocs-ng.org/skill.md -o ~/.claude/skills/sumi-site/SKILL.md
+```
+
+```sh {tab="Codex"}
+mkdir -p ~/.codex/skills/sumi-site && curl -fsSL https://sumi.mkdocs-ng.org/skill.md -o ~/.codex/skills/sumi-site/SKILL.md
+```
+
 ## Why native Markdown matters here
 
 Components written in a private syntax — MDX, shortcodes, HTML widgets — reach an agent either as raw markup it has to interpret or not at all. Sumi's components are ordinary Markdown with an attribute line, so the Markdown copy reads naturally: a callout is a quote, steps are a numbered list, tabs are consecutive code blocks with labels.
