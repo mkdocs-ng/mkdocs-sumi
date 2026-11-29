@@ -689,7 +689,6 @@ class FieldAnchorTreeprocessor(Treeprocessor):
 
 
 VIDEO_RE = re.compile(r'\.(mp4|m4v|webm|ogv|mov)$', re.I)
-VIDEO_TYPES = {'mp4': 'video/mp4', 'm4v': 'video/mp4', 'webm': 'video/webm', 'ogv': 'video/ogg', 'mov': 'video/quicktime'}
 _VIDEO_FLAGS = ('autoplay', 'loop', 'muted', 'controls')
 
 
@@ -729,15 +728,17 @@ class VideoTreeprocessor(Treeprocessor):
                 if not m:
                     continue
                 parent.remove(img)
-                parent.insert(k, self._video(img, src, m.group(1).lower()))
+                parent.insert(k, self._video(img, src))
 
     @staticmethod
-    def _video(img: etree.Element, src: str, ext: str) -> etree.Element:
+    def _video(img: etree.Element, src: str) -> etree.Element:
         classes = (img.get('class') or '').split()
         flags = {f for f in _VIDEO_FLAGS if f in classes or img.get(f) is not None}
         classes = [c for c in classes if c not in _VIDEO_FLAGS]
         alt = img.get('alt') or ''
-        attrs = {'class': ' '.join(['sumi-video', *classes]), 'preload': 'none', 'playsinline': ''}
+        # `src` on the element itself, not a <source>: older Markdown serializers
+        # don't know <source> is a void element and would write `</source>`.
+        attrs = {'class': ' '.join(['sumi-video', *classes]), 'src': src, 'preload': 'none', 'playsinline': ''}
         if 'autoplay' in flags:
             # Like an animated GIF: silent, looping, started when it scrolls into view.
             attrs.update({'muted': '', 'loop': '', 'data-autoplay': ''})
@@ -761,7 +762,6 @@ class VideoTreeprocessor(Treeprocessor):
             attrs['poster'] = resolved.get('src', attrs.get('poster', ''))
         video = etree.Element('video', attrs)
         video.tail = img.tail
-        etree.SubElement(video, 'source', {'src': src, 'type': VIDEO_TYPES[ext]})
         fallback = etree.SubElement(video, 'a', {'href': src})
         fallback.text = alt or src.rsplit('/', 1)[-1]
         return video

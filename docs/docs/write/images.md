@@ -84,7 +84,7 @@ For a short, silent demo that plays like an animated GIF, add `.autoplay`: it lo
 
 | What | Details |
 | --- | --- |
-| Output | `<img loading="lazy">`, or `<figure class="sumi-figure">` with a `<figcaption>` when `caption` is set. A video file becomes `<video preload="none">` with a `<source>`. |
+| Output | `<img loading="lazy">`, or `<figure class="sumi-figure">` with a `<figcaption>` when `caption` is set. A video file becomes `<video preload="none">`. |
 | Without Sumi | A normal image. `#only-light` and `#only-dark` images both show. A video shows as a broken image. |
 | JavaScript | Only for zoom, and to load videos as they come near the screen. |
 | Limits | Zoom shows the image at its own size; it does not load a larger file. |

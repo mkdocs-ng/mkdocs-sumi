@@ -99,12 +99,12 @@ def test_video_from_image_syntax(md):
 
         ![Still](photo.png)
         """)
-    assert ('<video aria-label="A demo" class="sumi-video" controls="" playsinline="" preload="none">'
-            '<source src="media/demo.mp4" type="video/mp4" /><a href="media/demo.mp4">A demo</a></video>') in html
+    assert ('<video aria-label="A demo" class="sumi-video" controls="" playsinline="" preload="none" src="media/demo.mp4">'
+            '<a href="media/demo.mp4">A demo</a></video>') in html
     loop = re.search(r'<video[^>]*aria-label="Loop"[^>]*>', html).group(0)
     assert 'data-autoplay=""' in loop and 'muted=""' in loop and 'loop=""' in loop and 'controls' not in loop
     assert 'width="320"' in loop and 'poster="loop.jpg"' in loop
-    assert 'type="video/webm"' in html
+    assert 'src="loop.webm"' in html and '<source' not in html
     assert re.search(r'<figure class="sumi-figure"><video[^>]*>.*?</video><figcaption>A caption</figcaption>', html)
     assert '<img alt="Still" decoding="async" loading="lazy" src="photo.png"' in html
     assert 'sumi-poster' not in html

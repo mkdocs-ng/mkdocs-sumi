@@ -84,7 +84,7 @@ description: 图片、带图注的插图、放大查看、分别用于浅色和�
 
 | 项目 | 说明 |
 | --- | --- |
-| 输出 | `<img loading="lazy">`；设置 `caption` 时是带 `<figcaption>` 的 `<figure class="sumi-figure">`。视频文件变成带 `<source>` 的 `<video preload="none">`。 |
+| 输出 | `<img loading="lazy">`；设置 `caption` 时是带 `<figcaption>` 的 `<figure class="sumi-figure">`。视频文件变成 `<video preload="none">`。 |
 | 没有 Sumi 时 | 普通图片。`#only-light` 和 `#only-dark` 两张图都会显示。视频显示为一张打不开的图片。 |
 | JavaScript | 只有放大查看、以及视频接近屏幕时加载需要。 |
 | 限制 | 放大时显示的是图片本身的尺寸，不会加载更大的文件。 |

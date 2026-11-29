@@ -1203,7 +1203,7 @@ def test_video_paths_follow_the_page(tmp_path):
         'guide/media/demo.jpg': '',
     }, BASIC)
     html = (site / 'guide' / 'demo' / 'index.html').read_text(encoding='utf-8')
-    assert '<source src="../media/demo.mp4" type="video/mp4" />' in html
+    assert 'src="../media/demo.mp4"' in html and '<a href="../media/demo.mp4">Demo</a></video>' in html
     assert 'poster="../media/demo.jpg"' in html
 
 
