@@ -45,7 +45,7 @@ An agent that lands on any page can find the clean version without guessing URLs
 
 ## Copy as Markdown
 
-The **Copy as Markdown** button at the top of each page copies the page source — the same text an agent reads — so you can paste it into a chat. The menu next to it can also open the Markdown copy, print the page and, if you enable it, open the page in an assistant:
+The **Copy as Markdown** button at the top of each page copies the page source — the same text an agent reads — so you can paste it into a chat. The menu next to it can also copy the page with its formatting for editors such as WeChat, open the Markdown copy, print the page and, if you enable it, open the page in an assistant:
 
 ```yaml title="mkdocs.yml"
 plugins:
