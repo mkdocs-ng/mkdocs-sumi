@@ -21,6 +21,7 @@ theme:
 | --- | --- | --- | --- |
 | `palette` | string | `auto` | `light`、`dark` 或 `auto`（跟随操作系统）。读者可以随时切换，选择会被记住。 |
 | `accent` | string | `vermilion` | 链接、高亮和当前标签的颜色：`vermilion`、`indigo`、`moss`、`plum`、`ochre`、`teal`、`ink`，或者任意 CSS 颜色。 |
+| `style` | string | `sumi` | 风格预设：`sumi`、`paper`（衬线，适合博客、长文和书）或 `github`（README 的样子）。见[风格预设](styles.md)。 |
 | `locale` | string | `en` | 界面语言，如 `en`、`zh`、`zh_TW`、`ja`、`de`；也认 Material 的 `language`。见[语言](i18n.md)。 |
 | `logo` | string | | `docs/` 中用于页眉的图片。不设置时使用 Sumi 标志。 |
 | `logo_dark` | string | | 深色配色下的页眉图片。不设置时两种配色都用 `logo`。 |
@@ -80,6 +81,7 @@ theme:
 | `template` | `landing.html`、`blog.html` 或 `releases.html`。见[页面类型](../pages/landing.md)。 |
 | `description` | 用于 `<meta name="description">`、链接预览、卡片和博客首页。 |
 | `subtitle` | 页面标题下方的一行副标题，例如“首次答复免费 · 书面答复”。支持行内 Markdown。 |
+| `style` | 本页的[风格预设](styles.md)，比如在文档站里给一篇长文用 `paper`。 |
 {.fields}
 
 ## 页眉链接与按钮 {#header-links-and-button}

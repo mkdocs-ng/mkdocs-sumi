@@ -9,6 +9,9 @@ static_templates:
 palette: auto
 # Accent colour: vermilion (default), indigo, moss, plum, ochre, ink, or any CSS colour.
 accent: vermilion
+# Style preset: sumi (default), paper (serif, for blogs, essays and books) or github
+# (the README look). A page can pick its own with `style:` in its front matter.
+style: sumi
 # Show top-level sections as tabs in the header.
 navigation_tabs: true
 # Deepest heading level listed in the page table of contents.

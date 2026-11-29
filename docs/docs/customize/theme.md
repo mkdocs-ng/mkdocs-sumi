@@ -21,6 +21,7 @@ theme:
 | --- | --- | --- | --- |
 | `palette` | string | `auto` | `light`, `dark` or `auto` (follow the operating system). Readers can switch at any time; their choice is remembered. |
 | `accent` | string | `vermilion` | The colour of links, highlights and the active tab: `vermilion`, `indigo`, `moss`, `plum`, `ochre`, `teal`, `ink`, or any CSS colour. |
+| `style` | string | `sumi` | A style preset: `sumi`, `paper` (serif, for blogs, essays and books) or `github` (the README look). See [Style presets](styles.md). |
 | `locale` | string | `en` | The interface language, such as `en`, `zh`, `zh_TW`, `ja` or `de`; Material's `language` works too. See [Languages](i18n.md). |
 | `logo` | string | | An image in `docs/` for the header. The Sumi mark is used if unset. |
 | `logo_dark` | string | | A second header image for the dark palette. `logo` is used in both if unset. |
@@ -80,6 +81,7 @@ Front matter on a page can change its layout:
 | `template` | `landing.html`, `blog.html` or `releases.html`. See [Pages](../pages/landing.md). |
 | `description` | Used for the `<meta name="description">`, link previews, cards and the blog index. |
 | `subtitle` | A line under the page title, such as "First answer free · in writing". Inline Markdown works. |
+| `style` | The [style preset](styles.md) of this page, such as `paper` for an essay on a docs site. |
 {.fields}
 
 ## Header links and button

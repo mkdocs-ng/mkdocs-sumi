@@ -14,7 +14,7 @@ plugins:
 
 ## How results are ranked
 
-- Every page and every section heading is a result, so a match takes you straight to the right place.
+- Every page and every section heading is a result, so a match takes you straight to the right place. So is every entry of a [fields](../write/fields.md) table: searching for `site_url` lands on that option's row.
 - Words match from the start of a word: `port` finds *ports* and *Port*, not *support*. From five letters on, a word also matches inside longer words, so `script` finds *JavaScript*.
 - Matches in titles rank above matches in text; a title that starts with your query ranks highest. Words typed together and found together, such as `dark mode`, rank above the same words found apart.
 - Every word must match, except small words such as *how*, *to* and *the*: `how to deploy` finds the *Deploy* page. Matching words are highlighted in the result and in a snippet of the text.
@@ -40,9 +40,17 @@ The palette is also a command launcher. Type `>` (or press <kbd>></kbd> on a pag
 | Go to top / Go home | Navigate |
 | Switch language / version | When `extra.alternate` or versions are configured |
 | Open bilingual view | On a page that has a translation (<kbd>b</kbd>) |
+| Collapse all / Expand all | On a page with collapsible blocks (<kbd>o</kbd>) |
+| Reading width | On a wide screen: standard, wide or full width (<kbd>-</kbd> <kbd>=</kbd>) |
 | Open llms.txt | When the `llms_txt` plugin is enabled |
 
 Press <kbd>?</kbd> to see every keyboard shortcut.
+
+## Reading width and collapsing
+
+On a screen 1400 pixels wide or more, the page menu (the arrow beside *Copy as Markdown*) has a **Reading width** item: *Standard*, *Wide* or *Full width*. <kbd>=</kbd> makes the text wider and <kbd>-</kbd> narrower. The choice is the reader's own and is remembered on every page of the site; it never changes what other readers see. To set the width for everyone, see [style presets](styles.md) or [custom CSS](theme.md#custom-css).
+
+On a page with collapsible blocks, such as `> [!TIP]-` callouts or `<details>`, **Collapse all** in the same menu (or <kbd>o</kbd>) folds every block, and pressed again opens them all.
 
 ## Excluding pages
 

@@ -67,7 +67,8 @@ mkdir -p ~/.claude/skills/sumi-site && curl -fsSL https://sumi.mkdocs-ng.org/ski
 
 - **Components in native Markdown.** Callouts are `> [!NOTE]`, steps are a numbered list with `{.steps}`, tabs are fences with `{tab="…"}`. Your source still reads well on GitHub.
 - **Local-first.** Fonts, 2 000 icons, search, Mermaid and KaTeX ship with the theme. Mermaid and KaTeX load only on pages that use them.
-- **Search as a command palette.** <kbd>⌘</kbd> <kbd>K</kbd> searches every heading, including Chinese and Japanese, and runs commands.
+- **Search as a command palette.** <kbd>⌘</kbd> <kbd>K</kbd> searches every heading and every option of a reference table, including Chinese and Japanese, and runs commands.
+- **Three looks, one line.** `style: paper` sets a serif page for blogs, essays and books; `style: github` the README look. The default stays Sumi.
 - **15 interface languages.** Arabic and Hebrew lay out right to left. With MkDocs NG, one `mkdocs.yml` builds every language, with a language menu and a side-by-side bilingual view.
 - **Written for agents too.** Every page has a Markdown twin announced in `<head>`, plus `llms.txt` and *Copy as Markdown*.
 - **One design for the whole project site.** Data-driven landing pages, a blog with tags, an Atom feed and *Copy with formatting* for pasting posts into WeChat and other editors, a releases page with checksums, and a whole-site print edition.

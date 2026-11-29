@@ -1157,6 +1157,85 @@ def _header_link(html: str, text: str) -> str:
     return m.group(0)
 
 
+def test_fields_are_search_results(tmp_path):
+    import json
+
+    site = _site(tmp_path, {
+        'index.md': '# Home\n',
+        'config.md': """
+            # Configuration
+
+            ## Options
+
+            | Name | Type | Default | Description |
+            | --- | --- | --- | --- |
+            | `site_url` | string | `null` | The **canonical** address. |
+            | `strict` | boolean | `false` | Stop on warnings. |
+            {.fields}
+
+            ## Later
+            """,
+    }, BASIC)
+    docs = json.loads((site / 'search' / 'search_index.json').read_text(encoding='utf-8'))['docs']
+    locs = [d['location'] for d in docs]
+    entry = next(d for d in docs if d['location'] == 'config/#site_url')
+    assert entry['title'] == 'site_url'
+    assert entry['text'] == 'string Default null · The canonical address.'
+    # After the page's own sections, before the next page.
+    assert locs.index('config/#site_url') > locs.index('config/#later')
+    assert locs.index('config/#strict') == locs.index('config/#site_url') + 1
+
+
+def test_fields_reach_the_index_whatever_the_plugin_order(tmp_path):
+    import json
+
+    site = _site(tmp_path, {'index.md': '# Home\n\n| Name | Description |\n| --- | --- |\n| `a_b` | c |\n{.fields}\n'},
+                 BASIC.replace('      - search\n      - sumi\n', '      - sumi\n      - search\n'))
+    docs = json.loads((site / 'search' / 'search_index.json').read_text(encoding='utf-8'))['docs']
+    assert any(d['location'] == '#a_b' for d in docs)
+
+
+def test_video_paths_follow_the_page(tmp_path):
+    site = _site(tmp_path, {
+        'guide/index.md': '# Guide\n',
+        'guide/demo.md': '# Demo\n\n![Demo](media/demo.mp4){poster="media/demo.jpg"}\n',
+        'guide/media/demo.mp4': '',
+        'guide/media/demo.jpg': '',
+    }, BASIC)
+    html = (site / 'guide' / 'demo' / 'index.html').read_text(encoding='utf-8')
+    assert '<source src="../media/demo.mp4" type="video/mp4" />' in html
+    assert 'poster="../media/demo.jpg"' in html
+
+
+@pytest.mark.parametrize('style', ['paper', 'github'])
+def test_style_presets(tmp_path, style):
+    site = _site(tmp_path, {
+        'index.md': '# Home\n',
+        'essay.md': '---\nstyle: paper\n---\n# Essay\n',
+    }, BASIC.replace('      name: sumi\n', f'      name: sumi\n      style: {style}\n'))
+    home = (site / 'index.html').read_text(encoding='utf-8')
+    assert f'data-style="{style}"' in home
+    assert ('inter-latin-wght-normal.woff2' in home) == (style != 'github')
+    assert f'assets/css/{style}.css' in home and (site / 'assets' / 'css' / f'{style}.css').exists()
+    assert 'data-style="paper"' in (site / 'essay' / 'index.html').read_text(encoding='utf-8')
+
+
+def test_default_style_adds_nothing(tmp_path, caplog):
+    site = _site(tmp_path, {'index.md': '# Home\n', 'other.md': '---\nstyle: neon\n---\n# Other\n'}, BASIC)
+    assert 'data-style' not in (site / 'index.html').read_text(encoding='utf-8')
+    assert 'paper.css' not in (site / 'index.html').read_text(encoding='utf-8')
+    assert 'data-style' not in (site / 'other' / 'index.html').read_text(encoding='utf-8')
+    _site(tmp_path / 'b', {'index.md': '# Home\n'}, BASIC.replace('      name: sumi\n', '      name: sumi\n      style: neon\n'))
+    assert "theme.style 'neon'" in caplog.text
+
+
+def test_reading_width_and_collapse_controls(tmp_path):
+    site = _site(tmp_path, {'index.md': '# Home\n\n## A\n\n> [!NOTE]- More\n> Body\n'}, BASIC)
+    html = (site / 'index.html').read_text(encoding='utf-8')
+    assert 'data-sumi-width' in html and 'data-sumi-collapse' in html
+    assert "localStorage.getItem('sumi.width')" in html
+
+
 def test_header_links_and_button(tmp_path):
     site = _site(tmp_path, {
         'index.md': '# Home\n\n## Pricing\n',

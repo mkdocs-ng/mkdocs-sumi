@@ -46,9 +46,10 @@ Every component is plain Markdown, sometimes followed by one attribute line in b
 | Timeline | definition list + `{.timeline}` | [timelines](https://sumi.mkdocs-ng.org/docs/write/timeline/) |
 | Changelog entry | heading + `{.update date="YYYY-MM-DD" tags="A, B"}` | [updates](https://sumi.mkdocs-ng.org/docs/write/timeline/#update-entries) |
 | Cards | bullet list of links + `{.cards}` | [cards](https://sumi.mkdocs-ng.org/docs/write/cards/) |
-| Parameter reference | table + `{.fields}` | [fields](https://sumi.mkdocs-ng.org/docs/write/fields/) |
+| Parameter reference (every row gets an anchor and a search result) | table + `{.fields}` | [fields](https://sumi.mkdocs-ng.org/docs/write/fields/) |
 | Table options | table + `{.wide}`, `{.compact}`, `{caption="…"}` | [tables](https://sumi.mkdocs-ng.org/docs/write/tables/) |
 | Figure, gallery | image + `{caption="…"}`; list of images + `{.gallery}` | [images](https://sumi.mkdocs-ng.org/docs/write/images/), [galleries](https://sumi.mkdocs-ng.org/docs/write/gallery/) |
+| Video | `![Demo](demo.mp4)`; `{.autoplay}` for a silent loop | [video](https://sumi.mkdocs-ng.org/docs/write/images/#video) |
 | File tree | ```` ```filetree ```` | [file trees](https://sumi.mkdocs-ng.org/docs/write/filetree/) |
 | Diagram, chart, mind map | ```` ```mermaid ````, ```` ```echarts ````, ```` ```markmap ```` | [diagrams](https://sumi.mkdocs-ng.org/docs/write/diagrams/), [charts](https://sumi.mkdocs-ng.org/docs/write/charts/) |
 | Math | `$…$`, `$$…$$` | [math](https://sumi.mkdocs-ng.org/docs/write/math/) |
@@ -69,6 +70,7 @@ Indent content inside a step, tab or definition by four spaces.
 | --- | --- |
 | Move from Material for MkDocs: `name: sumi` plus the `sumi` plugin; `!!! note`, `pymdownx.*`, palette, tabs, blog posts and `mike` versions keep working | [Migrate](https://sumi.mkdocs-ng.org/docs/start/migrate/) |
 | Accent colour, logo, header links, footer, announcement | [Theme options](https://sumi.mkdocs-ng.org/docs/customize/theme/) |
+| A blog, essays or a book: `style: paper`; a README look: `style: github` | [Style presets](https://sumi.mkdocs-ng.org/docs/customize/styles/) |
 | Navigation, tabs, section index pages | [Navigation](https://sumi.mkdocs-ng.org/docs/customize/navigation/) |
 | A second language: one `mkdocs.yml` with a `languages:` key (MkDocs NG 1.11+) | [Languages](https://sumi.mkdocs-ng.org/docs/customize/i18n/) |
 | Deploy to GitHub Pages, Cloudflare Pages, Netlify | [Deploy](https://sumi.mkdocs-ng.org/docs/run/deploy/) |

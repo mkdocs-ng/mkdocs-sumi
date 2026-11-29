@@ -20,6 +20,9 @@
       {%- for a in (sumi.assistant_links or []) %}
       <li role="none"><a role="menuitem" data-assistant="{{ a }}" href="#" rel="noopener">{{ icon('sparkles') }}{{ t('open_in', name={'chatgpt': 'ChatGPT', 'claude': 'Claude'}[a]) }}</a></li>
       {%- endfor %}
+      {#- Reading width only where the screen has room for it; "collapse all" only on a page with collapsible blocks. -#}
+      <li role="none" class="sumi-width-item"><button role="menuitem" type="button" data-sumi-width>{{ icon('move-horizontal') }}{{ t('reading_width') }}<span class="sumi-menu-note" data-sumi-width-value>{{ t('width_standard') }}</span></button></li>
+      <li role="none" hidden><button role="menuitem" type="button" data-sumi-collapse>{{ icon('chevrons-down-up') }}<span>{{ t('collapse_all') }}</span><kbd class="sumi-menu-note">o</kbd></button></li>
       <li role="none"><button role="menuitem" type="button" data-sumi-print>{{ icon('printer') }}{{ t('print') }}</button></li>
       {%- if sumi.print_url %}
       <li role="none"><a role="menuitem" href="{{ sumi.print_url | url }}">{{ icon('book-open') }}{{ t('print_title') }} · {{ t('whole_site') }}</a></li>

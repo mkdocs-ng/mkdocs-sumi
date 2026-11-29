@@ -1,8 +1,8 @@
 ---
-description: Images, figures with captions, zoom, and images for light and dark mode.
+description: Images, figures with captions, zoom, images for light and dark mode, and video.
 ---
 
-# Images
+# Images and video
 
 Images use standard Markdown. Paths are relative to the page, so the image works in your editor, on GitHub and on the site.
 
@@ -51,12 +51,41 @@ With `attr_list`, set the width or float an image:
 > [!NOTE]
 > Images are lazy-loaded. Give large images explicit `width` and `height` attributes to avoid layout shift.
 
+## Video
+
+Point the image syntax at a video file (`.mp4`, `.webm`, `.m4v`, `.ogv` or `.mov`) and it becomes the browser's own video player. No HTML, no plugin:
+
+```markdown
+![Searching for site_url lands on the option](../../assets/video/field-search.mp4){poster="../../assets/video/field-search.jpg"}
+{caption="Search lands on the option itself."}
+```
+
+![Searching for site_url lands on the option](../../assets/video/field-search.mp4){poster="../../assets/video/field-search.jpg"}
+{caption="Search lands on the option itself."}
+
+Nothing is downloaded until the video comes near the screen, and then only enough to show its first frame. The alt text names the video for screen readers and becomes a download link where video can't play. `caption`, `width` and `.left`/`.right` work as they do for images.
+
+For a short, silent demo that plays like an animated GIF, add `.autoplay`: it loops without sound while it is on screen and pauses when it scrolls away. Readers who ask their system for reduced motion get a paused video with controls instead.
+
+```markdown
+![Opening the command palette](palette.mp4){.autoplay}
+![Release walkthrough](walkthrough.mp4){poster="walkthrough.jpg"}
+```
+
+| Attribute | Effect |
+| --- | --- |
+| `.autoplay` | Silent loop while on screen, no controls. Add `.controls` to keep them. |
+| `.loop`, `.muted` | Loop, or start without sound. |
+| `poster="…"` | The image shown before the video plays. |
+| `width="…"`, `height="…"` | The player's size. |
+{.compact}
+
 ## Reference
 
 | What | Details |
 | --- | --- |
-| Output | `<img loading="lazy">`, or `<figure class="sumi-figure">` with a `<figcaption>` when `caption` is set. |
-| Without Sumi | A normal image. `#only-light` and `#only-dark` images both show. |
-| JavaScript | Only for zoom. |
+| Output | `<img loading="lazy">`, or `<figure class="sumi-figure">` with a `<figcaption>` when `caption` is set. A video file becomes `<video preload="none">` with a `<source>`. |
+| Without Sumi | A normal image. `#only-light` and `#only-dark` images both show. A video shows as a broken image. |
+| JavaScript | Only for zoom, and to load videos as they come near the screen. |
 | Limits | Zoom shows the image at its own size; it does not load a larger file. |
 {.compact}
