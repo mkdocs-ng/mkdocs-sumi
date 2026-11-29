@@ -9,6 +9,7 @@ copy that MkDocs publishes for LLMs:
 - `{.cards}` after a bullet list makes a card grid;
 - `{.fields}` after a table makes a parameter reference;
 - `{caption="…"}` after an image or table adds a caption;
+- `![Demo](demo.mp4)` (an image link to a video file) is a native video player;
 - adjacent fences with `{tab="…"}` become a tab set;
 - `title="…"` on a fence adds a file name header;
 - ```` ```filetree ```` and ```` ```mermaid ```` fences become a file tree and a diagram;
@@ -36,7 +37,7 @@ from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
 from markdown.util import AtomicString
 
-from mkdocs_sumi.i18n import format_date
+from mkdocs_sumi.i18n import format_date, translator
 from mkdocs_sumi.icons import has_icon, icon, material_icon, unknown_material_icons
 from mkdocs_sumi.markdown import charts, filetree
 from mkdocs_sumi.markdown.attrs import Attrs, match_attr_line, parse_attrs
@@ -657,13 +658,138 @@ class UpdateTreeprocessor(Treeprocessor):
         return meta if len(meta) else None
 
 
+_SLUG_DROP_RE = re.compile(r'[^\w\s.-]', re.UNICODE)
+_SLUG_SPACE_RE = re.compile(r'[\s-]+', re.UNICODE)
+
+
+def field_slug(text: str) -> str:
+    """`site_url` → `site_url`, `--dev-addr` → `dev-addr`, `theme.palette` → `theme.palette`.
+
+    Underscores and dots stay, so the anchor reads like the option it names."""
+    slug = _SLUG_DROP_RE.sub('', text.strip().lower())
+    return _SLUG_SPACE_RE.sub('-', slug).strip('-._')
+
+
+class FieldAnchorTreeprocessor(Treeprocessor):
+    """Give every `{.fields}` entry an anchor and a permalink.
+
+    Runs after `toc`, so headings keep the ids they always had and a field
+    whose name repeats a heading's gets a suffix instead. An id written on
+    the name cell (`` `strict`{#strict} ``) moves to the entry and wins.
+    """
+
+    def __init__(self, md: Markdown, ext: SumiExtension):
+        super().__init__(md)
+        self.ext = ext
+
+    def run(self, root: etree.Element) -> None:
+        fields = [el for el in root.iter('div') if el.get('class') == 'sumi-field']
+        if not fields:
+            return
+        used = {el.get('id') for el in root.iter() if el.get('id')}
+        label = translator(self.ext.getConfig('language'))('field_link')
+        for item in fields:
+            if item.get('id'):
+                continue
+            head = item.find('div[@class="sumi-field-head"]')
+            name = head.find('span[@class="sumi-field-name"]') if head is not None else None
+            if name is None:
+                continue
+            own = next((el for el in name.iter() if el is not name and el.get('id')), None)
+            if own is not None:
+                fid = own.attrib.pop('id')
+            else:
+                # The option itself, not the words around it: `site_url` *(deprecated)*.
+                first = name[0] if len(name) and name[0].tag == 'code' and not (name.text or '').strip() else name
+                base = field_slug(''.join(first.itertext())) or 'field'
+                fid, n = base, 1
+                while fid in used:
+                    n += 1
+                    fid = f'{base}-{n}'
+            used.add(fid)
+            item.set('id', fid)
+            # Drawn by CSS, so the page text (and search) gains no stray "#".
+            link = etree.Element('a', {'class': 'sumi-field-link', 'href': '#' + fid, 'aria-label': label})
+            head.append(link)
+
+
+VIDEO_RE = re.compile(r'\.(mp4|m4v|webm|ogv|mov)$', re.I)
+_VIDEO_FLAGS = ('autoplay', 'loop', 'muted', 'controls')
+
+
 class ImageTreeprocessor(Treeprocessor):
     """Lazy-load content images once inline images exist."""
 
     def run(self, root: etree.Element) -> None:
-        for img in root.iter('img'):
+        for img in list(root.iter('img')):
             img.set('loading', img.get('loading', 'lazy'))
             img.set('decoding', img.get('decoding', 'async'))
+            poster = img.get('poster')
+            if poster and VIDEO_RE.search(img.get('src', '').split('#', 1)[0].split('?', 1)[0]):
+                # A video's poster is a path in docs/ too: let MkDocs resolve
+                # it like an image, then VideoTreeprocessor takes it back.
+                etree.SubElement(img, 'img', {'src': poster, 'class': 'sumi-poster'})
+
+
+class VideoTreeprocessor(Treeprocessor):
+    """`![Demo](demo.mp4)` becomes a native, lazily loaded video player.
+
+    Runs after MkDocs has rewritten the image's path for the page, so the
+    file resolves exactly as an image would. The alt text names the video
+    and is the link shown where video can't play; `{.autoplay}` makes a
+    silent loop, like an animated GIF; `{poster="…"}` sets the still frame.
+    """
+
+    def run(self, root: etree.Element) -> None:
+        for parent in list(root.iter()):
+            if parent.tag == 'img':
+                continue
+            for k, img in enumerate(list(parent)):
+                if img.tag != 'img':
+                    continue
+                src = img.get('src', '')
+                path = src.split('#', 1)[0].split('?', 1)[0]
+                m = VIDEO_RE.search(path)
+                if not m:
+                    continue
+                parent.remove(img)
+                parent.insert(k, self._video(img, src))
+
+    @staticmethod
+    def _video(img: etree.Element, src: str) -> etree.Element:
+        classes = (img.get('class') or '').split()
+        flags = {f for f in _VIDEO_FLAGS if f in classes or img.get(f) is not None}
+        classes = [c for c in classes if c not in _VIDEO_FLAGS]
+        alt = img.get('alt') or ''
+        # `src` on the element itself, not a <source>: older Markdown serializers
+        # don't know <source> is a void element and would write `</source>`.
+        attrs = {'class': ' '.join(['sumi-video', *classes]), 'src': src, 'preload': 'none', 'playsinline': ''}
+        if 'autoplay' in flags:
+            # Like an animated GIF: silent, looping, started when it scrolls into view.
+            attrs.update({'muted': '', 'loop': '', 'data-autoplay': ''})
+            if 'controls' in flags:
+                attrs['controls'] = ''
+        else:
+            attrs['controls'] = ''
+            if 'loop' in flags:
+                attrs['loop'] = ''
+            if 'muted' in flags:
+                attrs['muted'] = ''
+        if alt:
+            attrs['aria-label'] = alt
+        if img.get('title'):
+            attrs['title'] = img.get('title')
+        for key in ('id', 'width', 'height', 'poster', 'style'):
+            if img.get(key):
+                attrs[key] = img.get(key)
+        resolved = img.find("img[@class='sumi-poster']")
+        if resolved is not None:
+            attrs['poster'] = resolved.get('src', attrs.get('poster', ''))
+        video = etree.Element('video', attrs)
+        video.tail = img.tail
+        fallback = etree.SubElement(video, 'a', {'href': src})
+        fallback.text = alt or src.rsplit('/', 1)[-1]
+        return video
 
 
 class SumiExtension(Extension):
@@ -705,7 +831,11 @@ class SumiExtension(Extension):
         md.treeprocessors.register(ComponentTreeprocessor(md, self), 'sumi_components', 25)
         # After attr_list (8), before toc (5).
         md.treeprocessors.register(UpdateTreeprocessor(md, self), 'sumi_updates', 7)
+        # After toc (5): headings keep their ids.
+        md.treeprocessors.register(FieldAnchorTreeprocessor(md, self), 'sumi_field_anchors', 4)
         md.treeprocessors.register(ImageTreeprocessor(md), 'sumi_images', 1)
+        # After MkDocs rewrites image paths for the page (0).
+        md.treeprocessors.register(VideoTreeprocessor(md), 'sumi_videos', -1)
 
 
 def makeExtension(**kwargs: Any) -> SumiExtension:

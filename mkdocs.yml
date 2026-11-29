@@ -51,7 +51,7 @@ languages:
           - 卡片: docs/write/cards.md
           - 字段: docs/write/fields.md
           - 表格: docs/write/tables.md
-          - 图片与插图: docs/write/images.md
+          - 图片与视频: docs/write/images.md
           - 图集: docs/write/gallery.md
           - 文件树: docs/write/filetree.md
           - 图表: docs/write/diagrams.md
@@ -73,6 +73,7 @@ languages:
           - 评论: docs/run/comments.md
         - 自定义:
           - 主题选项: docs/customize/theme.md
+          - 风格预设: docs/customize/styles.md
           - 插件选项: docs/customize/plugin.md
           - 导航: docs/customize/navigation.md
           - 搜索与命令: docs/customize/search.md
@@ -121,7 +122,7 @@ nav:
       - Cards: docs/write/cards.md
       - Fields: docs/write/fields.md
       - Tables: docs/write/tables.md
-      - Images and figures: docs/write/images.md
+      - Images and video: docs/write/images.md
       - Galleries: docs/write/gallery.md
       - File trees: docs/write/filetree.md
       - Diagrams: docs/write/diagrams.md
@@ -143,6 +144,7 @@ nav:
       - Comments: docs/run/comments.md
     - Customize:
       - Theme options: docs/customize/theme.md
+      - Style presets: docs/customize/styles.md
       - Plugin options: docs/customize/plugin.md
       - Navigation: docs/customize/navigation.md
       - Search and commands: docs/customize/search.md

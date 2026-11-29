@@ -28,6 +28,7 @@ If a renderer does not know Sumi, the reader still sees a numbered list. Sumi se
 | Fields | table + `{.fields}` | [Fields](fields.md) |
 | Table options | table + `{.wide}`, `{caption="…"}` | [Tables](tables.md) |
 | Figure | image + `{caption="…"}` | [Images](images.md) |
+| Video | `![Demo](demo.mp4)` | [Video](images.md#video) |
 | Gallery | list of images + `{.gallery}` | [Galleries](gallery.md) |
 | File tree | ```` ```filetree ```` | [File trees](filetree.md) |
 | Diagram | ```` ```mermaid ```` | [Diagrams](diagrams.md) |

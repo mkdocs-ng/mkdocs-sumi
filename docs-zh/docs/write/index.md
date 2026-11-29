@@ -27,7 +27,8 @@ Sumi 为 Markdown 增加了十八个组件。它们都没有引入会在 GitHub 
 | 卡片 | 链接组成的无序列表 + `{.cards}` | [卡片](cards.md) |
 | 字段表 | 表格 + `{.fields}` | [字段](fields.md) |
 | 表格选项 | 表格 + `{.wide}`、`{caption="…"}` | [表格](tables.md) |
-| 图片与图注 | 图片 + `{caption="…"}` | [图片与插图](images.md) |
+| 图片与图注 | 图片 + `{caption="…"}` | [图片与视频](images.md) |
+| 视频 | `![演示](demo.mp4)` | [视频](images.md#video) |
 | 图集 | 图片列表 + `{.gallery}` | [图集](gallery.md) |
 | 文件树 | ```` ```filetree ```` | [文件树](filetree.md) |
 | 图表（Mermaid） | ```` ```mermaid ```` | [图表](diagrams.md) |

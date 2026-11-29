@@ -4,6 +4,14 @@ from __future__ import annotations
 
 STRINGS: dict[str, dict[str, str]] = {
     'en': {
+        'field_link': 'Link to this entry',
+        'reading_width': 'Reading width',
+        'width_standard': 'Standard',
+        'width_wide': 'Wide',
+        'width_full': 'Full width',
+        'collapse_all': 'Collapse all',
+        'shortcut_width': 'Narrower / wider text',
+        'shortcut_collapse': 'Collapse or expand all',
         'search': 'Search',
         'search_placeholder': 'Search docs or run a command…',
         'search_no_results': 'No results for',
@@ -107,6 +115,14 @@ STRINGS: dict[str, dict[str, str]] = {
         'zoom_reset': 'Fit to window',
     },
     'zh': {
+        'field_link': '链接到此条目',
+        'reading_width': '阅读宽度',
+        'width_standard': '标准',
+        'width_wide': '加宽',
+        'width_full': '全宽',
+        'collapse_all': '全部折叠',
+        'shortcut_width': '收窄 / 加宽正文',
+        'shortcut_collapse': '全部折叠或展开',
         'search': '搜索',
         'search_placeholder': '搜索文档或执行命令…',
         'search_no_results': '没有找到',
@@ -212,6 +228,8 @@ STRINGS: dict[str, dict[str, str]] = {
 }
 STRINGS['zh_TW'] = {
     **STRINGS['zh'],
+    'field_link': '連結到此條目', 'reading_width': '閱讀寬度', 'width_standard': '標準', 'width_wide': '加寬', 'width_full': '全寬',
+    'collapse_all': '全部摺疊', 'expand_all': '全部展開', 'shortcut_width': '收窄 / 加寬內文', 'shortcut_collapse': '全部摺疊或展開',
     'search': '搜尋', 'search_placeholder': '搜尋文件或執行命令…', 'on_this_page': '本頁目錄',
     'previous': '上一篇', 'next': '下一篇', 'edit_page': '編輯此頁', 'copy_markdown': '複製為 Markdown', 'copy_formatted': '複製排版', 'cmd_copy_formatted': '複製本頁排版（可貼到公眾號）',
     'copied': '已複製', 'view_markdown': '檢視 Markdown', 'print': '列印', 'copy': '複製',
@@ -233,6 +251,9 @@ STRINGS['zh_TW'] = {
 # a missing key falls back to English.
 STRINGS.update({
     'ja': {
+        'field_link': 'この項目へのリンク', 'reading_width': '本文の幅', 'width_standard': '標準', 'width_wide': 'ワイド',
+        'width_full': '全幅', 'collapse_all': 'すべて折りたたむ', 'shortcut_width': '本文を狭く / 広く',
+        'shortcut_collapse': 'すべて折りたたむ・展開',
         'search': '検索', 'search_placeholder': 'ドキュメントを検索、またはコマンドを実行…',
         'search_no_results': '該当する結果がありません:', 'search_loading': 'インデックスを読み込み中…',
         'search_hint_open': '開く', 'search_hint_move': '移動', 'search_hint_close': '閉じる',
@@ -270,6 +291,9 @@ STRINGS.update({
         'zoom_reset': 'ウィンドウに合わせる',
     },
     'ko': {
+        'field_link': '이 항목 링크', 'reading_width': '본문 너비', 'width_standard': '기본', 'width_wide': '넓게',
+        'width_full': '전체 너비', 'collapse_all': '모두 접기', 'shortcut_width': '본문 좁게 / 넓게',
+        'shortcut_collapse': '모두 접기 또는 펼치기',
         'search': '검색', 'search_placeholder': '문서 검색 또는 명령 실행…',
         'search_no_results': '검색 결과 없음:', 'search_loading': '색인을 불러오는 중…',
         'search_hint_open': '열기', 'search_hint_move': '이동', 'search_hint_close': '닫기',
@@ -307,6 +331,9 @@ STRINGS.update({
         'zoom_reset': '창에 맞추기',
     },
     'de': {
+        'field_link': 'Link zu diesem Eintrag', 'reading_width': 'Lesebreite', 'width_standard': 'Standard',
+        'width_wide': 'Breit', 'width_full': 'Volle Breite', 'collapse_all': 'Alle einklappen',
+        'shortcut_width': 'Text schmaler / breiter', 'shortcut_collapse': 'Alle ein- oder aufklappen',
         'search': 'Suche', 'search_placeholder': 'Dokumentation durchsuchen oder Befehl ausführen …',
         'search_no_results': 'Keine Ergebnisse für', 'search_loading': 'Index wird geladen …',
         'search_hint_open': 'öffnen', 'search_hint_move': 'bewegen', 'search_hint_close': 'schließen',
@@ -345,6 +372,9 @@ STRINGS.update({
         'zoom_reset': 'An Fenster anpassen',
     },
     'fr': {
+        'field_link': 'Lien vers cette entrée', 'reading_width': 'Largeur de lecture', 'width_standard': 'Standard',
+        'width_wide': 'Large', 'width_full': 'Pleine largeur', 'collapse_all': 'Tout replier',
+        'shortcut_width': 'Texte plus étroit / plus large', 'shortcut_collapse': 'Tout replier ou déplier',
         'search': 'Rechercher', 'search_placeholder': 'Rechercher dans la documentation ou lancer une commande…',
         'search_no_results': 'Aucun résultat pour', 'search_loading': 'Chargement de l’index…',
         'search_hint_open': 'ouvrir', 'search_hint_move': 'naviguer', 'search_hint_close': 'fermer',
@@ -383,6 +413,9 @@ STRINGS.update({
         'zoom_reset': 'Ajuster à la fenêtre',
     },
     'es': {
+        'field_link': 'Enlace a esta entrada', 'reading_width': 'Ancho de lectura', 'width_standard': 'Estándar',
+        'width_wide': 'Ancho', 'width_full': 'Ancho completo', 'collapse_all': 'Contraer todo',
+        'shortcut_width': 'Texto más estrecho / más ancho', 'shortcut_collapse': 'Contraer o expandir todo',
         'search': 'Buscar', 'search_placeholder': 'Buscar en la documentación o ejecutar un comando…',
         'search_no_results': 'No hay resultados para', 'search_loading': 'Cargando el índice…',
         'search_hint_open': 'abrir', 'search_hint_move': 'moverse', 'search_hint_close': 'cerrar',
@@ -421,6 +454,9 @@ STRINGS.update({
         'zoom_reset': 'Ajustar a la ventana',
     },
     'pt_BR': {
+        'field_link': 'Link para esta entrada', 'reading_width': 'Largura de leitura', 'width_standard': 'Padrão',
+        'width_wide': 'Larga', 'width_full': 'Largura total', 'collapse_all': 'Recolher tudo',
+        'shortcut_width': 'Texto mais estreito / mais largo', 'shortcut_collapse': 'Recolher ou expandir tudo',
         'search': 'Pesquisar', 'search_placeholder': 'Pesquisar na documentação ou executar um comando…',
         'search_no_results': 'Nenhum resultado para', 'search_loading': 'Carregando o índice…',
         'search_hint_open': 'abrir', 'search_hint_move': 'navegar', 'search_hint_close': 'fechar',
@@ -459,6 +495,9 @@ STRINGS.update({
         'zoom_reset': 'Ajustar à janela',
     },
     'ru': {
+        'field_link': 'Ссылка на этот пункт', 'reading_width': 'Ширина текста', 'width_standard': 'Обычная',
+        'width_wide': 'Широкая', 'width_full': 'Во всю ширину', 'collapse_all': 'Свернуть все',
+        'shortcut_width': 'Уже / шире текст', 'shortcut_collapse': 'Свернуть или развернуть все',
         'search': 'Поиск', 'search_placeholder': 'Искать в документации или выполнить команду…',
         'search_no_results': 'Ничего не найдено по запросу', 'search_loading': 'Загрузка индекса…',
         'search_hint_open': 'открыть', 'search_hint_move': 'перейти', 'search_hint_close': 'закрыть',
@@ -497,6 +536,9 @@ STRINGS.update({
         'zoom_reset': 'По размеру окна',
     },
     'it': {
+        'field_link': 'Link a questa voce', 'reading_width': 'Larghezza di lettura', 'width_standard': 'Standard',
+        'width_wide': 'Ampia', 'width_full': 'Larghezza piena', 'collapse_all': 'Comprimi tutto',
+        'shortcut_width': 'Testo più stretto / più largo', 'shortcut_collapse': 'Comprimi o espandi tutto',
         'search': 'Cerca', 'search_placeholder': 'Cerca nella documentazione o esegui un comando…',
         'search_no_results': 'Nessun risultato per', 'search_loading': 'Caricamento dell’indice…',
         'search_hint_open': 'apri', 'search_hint_move': 'sposta', 'search_hint_close': 'chiudi',
@@ -535,6 +577,9 @@ STRINGS.update({
         'zoom_reset': 'Adatta alla finestra',
     },
     'ar': {
+        'field_link': 'رابط إلى هذا البند', 'reading_width': 'عرض القراءة', 'width_standard': 'عادي',
+        'width_wide': 'عريض', 'width_full': 'العرض الكامل', 'collapse_all': 'طي الكل',
+        'shortcut_width': 'نص أضيق / أعرض', 'shortcut_collapse': 'طي الكل أو توسيعه',
         'search': 'بحث', 'search_placeholder': 'ابحث في التوثيق أو نفّذ أمرًا…',
         'search_no_results': 'لا توجد نتائج لـ', 'search_loading': 'جارٍ تحميل الفهرس…',
         'search_hint_open': 'للفتح', 'search_hint_move': 'للتنقل', 'search_hint_close': 'للإغلاق',
@@ -573,6 +618,9 @@ STRINGS.update({
         'zoom_reset': 'ملاءمة النافذة',
     },
     'he': {
+        'field_link': 'קישור לפריט זה', 'reading_width': 'רוחב קריאה', 'width_standard': 'רגיל', 'width_wide': 'רחב',
+        'width_full': 'רוחב מלא', 'collapse_all': 'לכווץ הכול', 'shortcut_width': 'טקסט צר / רחב יותר',
+        'shortcut_collapse': 'לכווץ או להרחיב הכול',
         'search': 'חיפוש', 'search_placeholder': 'חיפוש בתיעוד או הרצת פקודה…',
         'search_no_results': 'אין תוצאות עבור', 'search_loading': 'טוען את האינדקס…',
         'search_hint_open': 'לפתיחה', 'search_hint_move': 'לניווט', 'search_hint_close': 'לסגירה',
@@ -613,6 +661,9 @@ STRINGS.update({
 })
 STRINGS.update({
     'pl': {
+        'field_link': 'Link do tej pozycji', 'reading_width': 'Szerokość tekstu', 'width_standard': 'Standardowa',
+        'width_wide': 'Szeroka', 'width_full': 'Pełna szerokość', 'collapse_all': 'Zwiń wszystko',
+        'shortcut_width': 'Węższy / szerszy tekst', 'shortcut_collapse': 'Zwiń lub rozwiń wszystko',
         'search': 'Szukaj', 'search_placeholder': 'Szukaj w dokumentacji lub uruchom polecenie…',
         'search_no_results': 'Brak wyników dla', 'search_loading': 'Wczytywanie indeksu…',
         'search_hint_open': 'otwórz', 'search_hint_move': 'przejdź', 'search_hint_close': 'zamknij',
@@ -652,6 +703,9 @@ STRINGS.update({
         'zoom_reset': 'Dopasuj do okna',
     },
     'th': {
+        'field_link': 'ลิงก์ไปยังรายการนี้', 'reading_width': 'ความกว้างการอ่าน', 'width_standard': 'มาตรฐาน',
+        'width_wide': 'กว้าง', 'width_full': 'เต็มความกว้าง', 'collapse_all': 'ยุบทั้งหมด',
+        'shortcut_width': 'ข้อความแคบลง / กว้างขึ้น', 'shortcut_collapse': 'ยุบหรือขยายทั้งหมด',
         'search': 'ค้นหา', 'search_placeholder': 'ค้นหาเอกสารหรือเรียกใช้คำสั่ง…',
         'search_no_results': 'ไม่พบผลลัพธ์สำหรับ', 'search_loading': 'กำลังโหลดดัชนี…',
         'search_hint_open': 'เพื่อเปิด', 'search_hint_move': 'เพื่อเลื่อน', 'search_hint_close': 'เพื่อปิด',

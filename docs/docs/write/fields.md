@@ -40,10 +40,14 @@ To choose the metadata columns yourself, list their headings in `meta`:
 
 ## Linking to a field
 
-Each entry keeps the content of its name cell, so you can add an anchor with `attr_list`:
+Every entry has its own anchor, taken from its name: `site_url` is [`#site_url`](#site_url), so a page, an issue or a chat message can point at one option. Hover an entry to see its <kbd>#</kbd> link; following it highlights the entry.
+
+Search knows the entries too. Searching for `site_url` lists the option itself, and choosing it scrolls straight to its row instead of to the top of the page.
+
+The anchor keeps underscores and dots (`theme.palette` stays `#theme.palette`). If a heading on the page already uses the same anchor, the heading keeps it and the entry gets `-2`. To choose the anchor yourself, add one to the name cell with `attr_list`:
 
 ```markdown
-| `strict`{#strict} | boolean | `false` | Stop on warnings. |
+| `strict`{#strict-mode} | boolean | `false` | Stop on warnings. |
 ```
 
 The Markdown copy of the page keeps the original table.
@@ -52,7 +56,8 @@ The Markdown copy of the page keeps the original table.
 
 | What | Details |
 | --- | --- |
-| Output | `<div class="sumi-fields">`, one `<div class="sumi-field">` per row, with chips for the metadata columns. |
+| Output | `<div class="sumi-fields">`, one `<div class="sumi-field" id="…">` per row, with chips for the metadata columns. |
+| Search | One result per entry, linked to its anchor. |
 | Without Sumi | The original table. |
 | JavaScript | None. |
 | Limits | The first column is always the name. Cells hold inline Markdown only. |

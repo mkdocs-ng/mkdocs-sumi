@@ -387,6 +387,48 @@
     });
   }
   $$('[data-sumi-print]').forEach(function (b) { b.addEventListener('click', function () { closeMenus(); window.print(); }); });
+
+  /* ── Reading width and collapse all ────────────────────────────────── */
+  // A reader on a wide screen can give the text more room: standard, wide or
+  // the full window, remembered across pages. The head script applies the
+  // saved width before the first paint, so pages never jump.
+  var WIDTHS = ['standard', 'wide', 'full'];
+  var widthLabel = function (w) { return t('width_' + w); };
+  function setWidth(w, announce) {
+    if (w === 'standard') delete root.dataset.width; else root.dataset.width = w;
+    store.set('width', w);
+    $$('[data-sumi-width-value]').forEach(function (el) { el.textContent = widthLabel(w); });
+    if (announce) toast(t('reading_width') + ' · ' + widthLabel(w));
+    window.dispatchEvent(new Event('resize'));
+  }
+  function stepWidth(dir, announce) {
+    var i = WIDTHS.indexOf(root.dataset.width || 'standard');
+    var next = dir === 0 ? WIDTHS[(i + 1) % WIDTHS.length] : WIDTHS[Math.max(0, Math.min(WIDTHS.length - 1, i + dir))];
+    if (next !== WIDTHS[i] || dir === 0) setWidth(next, announce);
+  }
+  $$('[data-sumi-width-value]').forEach(function (el) { el.textContent = widthLabel(root.dataset.width || 'standard'); });
+  $$('[data-sumi-width]').forEach(function (b) { b.addEventListener('click', function () { stepWidth(0, false); }); });
+
+  // Collapsible blocks in the content: `???` callouts, <details>, folded source.
+  var foldables = $$('.sumi-prose details').filter(function (d) { return !d.closest('.sumi-filetree, .sumi-toc-inline'); });
+  var collapseBtns = $$('[data-sumi-collapse]');
+  function collapseLabel() { return foldables.some(function (d) { return d.open; }) ? t('collapse_all') : t('expand_all'); }
+  function syncCollapse() { collapseBtns.forEach(function (b) { $('span', b).textContent = collapseLabel(); }); }
+  function toggleAll(announce) {
+    if (!foldables.length) return;
+    var open = !foldables.some(function (d) { return d.open; });
+    foldables.forEach(function (d) { d.open = open; });
+    syncCollapse();
+    if (announce) toast(open ? t('expand_all') : t('collapse_all'));
+  }
+  if (foldables.length) {
+    collapseBtns.forEach(function (b) {
+      b.closest('li').hidden = false;
+      b.addEventListener('click', function () { toggleAll(false); });
+    });
+    foldables.forEach(function (d) { d.addEventListener('toggle', syncCollapse); });
+    syncCollapse();
+  }
   $$('[data-assistant]').forEach(function (a) {
     var md = S.markdown ? new URL(S.markdown, location.href).href : location.href;
     var prompt = 'Read ' + md + ' so I can ask questions about it.';
@@ -415,6 +457,37 @@
       });
     });
     zoom.addEventListener('click', function () { zoom.close(); });
+  }
+
+  /* ── Video ─────────────────────────────────────────────────────────── */
+  // `![Demo](demo.mp4)` is a <video preload="none">: nothing is fetched until
+  // it comes near the viewport, then only enough to show the first frame.
+  // `{.autoplay}` videos play silently while on screen, unless the reader
+  // asked for less motion, in which case they get controls instead.
+  var videos = $$('.sumi-prose video.sumi-video');
+  if (videos.length) {
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    videos.forEach(function (v) {
+      v.addEventListener('loadedmetadata', function () { v.setAttribute('data-ready', ''); }, { once: true });
+      if (v.hasAttribute('data-autoplay')) {
+        v.muted = true;
+        if (still) { v.controls = true; v.dataset.autoplay = 'off'; }
+      }
+    });
+    var wake = function (v) { if (v.preload === 'none') v.preload = 'metadata'; };
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { wake(e.target); near.unobserve(e.target); } });
+      }, { rootMargin: '400px 0px' });
+      var onScreen = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          var v = e.target;
+          if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () { v.controls = true; }); }
+          else v.pause();
+        });
+      }, { threshold: 0.25 });
+      videos.forEach(function (v) { near.observe(v); if (v.dataset.autoplay === '') onScreen.observe(v); });
+    } else videos.forEach(wake);
   }
 
   /* ── Mermaid (lazy) ────────────────────────────────────────────────── */
@@ -954,6 +1027,8 @@
     if ($('[data-sumi-copy-rich]')) list.push({ title: t('cmd_copy_formatted'), run: copyFormatted, keys: 'copy formatted rich text wechat paste 复制 排版 公众号' });
     if (S.edit) list.push({ title: t('cmd_edit'), run: function () { location.href = S.edit; }, keys: 'edit github 编辑' });
     list.push({ title: t('cmd_print'), run: function () { window.print(); }, keys: 'print pdf 打印' });
+    if (foldables.length) list.push({ title: collapseLabel(), run: function () { toggleAll(true); }, keys: 'collapse expand fold all 折叠 展开' });
+    if (innerWidth >= 1400) list.push({ title: t('reading_width') + ' · ' + widthLabel(WIDTHS[(WIDTHS.indexOf(root.dataset.width || 'standard') + 1) % 3]), run: function () { stepWidth(0, true); }, keys: 'width wide reading 宽度 阅读' });
     list.push({ title: t('cmd_top'), run: function () { window.scrollTo({ top: 0 }); }, keys: 'top 顶部' });
     list.push({ title: t('cmd_home'), run: function () { location.href = url('./'); }, keys: 'home 首页' });
     (S.alternate || []).forEach(function (a) {
@@ -1347,6 +1422,9 @@
       case ']': if (S.next) location.href = S.next; break;
       case '?': openHelp(); break;
       case 'b': if (openCompare) openCompare(); break;
+      case '-': case '_': stepWidth(-1, true); break;
+      case '=': case '+': stepWidth(1, true); break;
+      case 'o': toggleAll(true); break;
       case 'j': case 'k': {
         if (!headings.length) break;
         var y = (parseInt(getComputedStyle(root).getPropertyValue('--sumi-header-h'), 10) || 60) + 30;

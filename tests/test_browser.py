@@ -124,6 +124,53 @@ def test_palette_matches_words_and_fixes_typos(base_url, page):
     sync_api.expect(page.locator('.sumi-palette-results mark').first).to_have_text(re.compile('^mermaid$', re.I))
 
 
+def test_search_lands_on_a_field(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'docs/start/install/')
+    page.keyboard.press('/')
+    page.keyboard.type('site_url')
+    first = page.locator('.sumi-palette-item').first
+    first.wait_for()
+    assert 'site_url' in first.inner_text() and 'Fields' in first.inner_text()
+    with page.expect_navigation():
+        page.keyboard.press('Enter')
+    assert page.url.endswith('docs/write/fields/#site_url')
+    assert page.evaluate("document.querySelector(':target').classList.contains('sumi-field')")
+    assert not page.errors
+
+
+def test_reading_width_and_collapse_all(base_url, browser):
+    url, _ = base_url
+    ctx = browser.new_context(viewport={'width': 1680, 'height': 1000})
+    pg = ctx.new_page()
+    pg.goto(url + 'docs/write/callouts/')
+    width = "Math.round(document.querySelector('.sumi-article').getBoundingClientRect().width)"
+    standard = pg.evaluate(width)
+    pg.keyboard.press('=')
+    assert pg.evaluate('document.documentElement.dataset.width') == 'wide'
+    assert pg.evaluate(width) > standard
+    pg.reload()
+    assert pg.evaluate('document.documentElement.dataset.width') == 'wide'
+    pg.keyboard.press('-')
+    assert pg.evaluate(width) == standard
+    opened = "[...document.querySelectorAll('.sumi-prose details')].filter(d => d.open).length"
+    pg.keyboard.press('o')
+    assert pg.evaluate(opened) == pg.evaluate("document.querySelectorAll('.sumi-prose details').length") > 0
+    pg.keyboard.press('o')
+    assert pg.evaluate(opened) == 0
+    ctx.close()
+
+
+def test_video_loads_only_near_the_screen(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'docs/write/images/')
+    video = page.locator('video.sumi-video').first
+    assert video.get_attribute('preload') == 'none'
+    video.scroll_into_view_if_needed()
+    page.wait_for_function("document.querySelector('video.sumi-video').preload === 'metadata'")
+    assert not page.errors
+
+
 def test_tabs_sync_and_persist(base_url, page):
     url, _ = base_url
     page.goto(url + 'docs/write/tabs/', wait_until='networkidle')

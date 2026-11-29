@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
+from html.parser import HTMLParser
 from importlib import resources
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -143,6 +144,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.language = 'en'
         self.authors: dict[str, dict[str, str]] = {}
         self.blog_index: str | None = None
+        self.fields: dict[str, list[dict[str, str]]] = {}
         self.theme_dirs: list[str] = []
 
     # -- configuration -------------------------------------------------------
@@ -161,6 +163,9 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         else:
             # A site that comes from Material keeps its palette, tabs and versions.
             material_config.adapt_theme(config.theme, config.extra)
+            style = config.theme.get('style')
+            if style not in (None, 'sumi', 'paper', 'github'):
+                log.warning("Sumi: theme.style '%s' is not one of sumi, paper or github; the default style is used.", style)
         # `theme.language` is what Material calls it: honour it so a site that
         # switches themes keeps its interface language. On a multi-language
         # site MkDocs NG sets `locale` for each language, so that one wins.
@@ -203,6 +208,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.contents.clear()
         self.posts.clear()
         self.blog_index = None
+        self.fields.clear()
         unknown_material_icons.clear()
         material_templates.noted.clear()
 
@@ -341,6 +347,10 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             feats.add('tabs')
         self.features[page.file.src_uri] = feats
         self.contents[page.file.src_uri] = html
+        if 'class="sumi-field-link"' in html:
+            self.fields[page.url] = _field_entries(html)
+        else:
+            self.fields.pop(page.url, None)
         for post in self.posts:
             if post.page is page:
                 m = _MORE_RE.search(html)
@@ -690,7 +700,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
 
     # -- outputs ---------------------------------------------------------------
 
-    def on_post_build(self, *, config: MkDocsConfig) -> None:
+    def _on_post_build(self, *, config: MkDocsConfig) -> None:
         if unknown_material_icons:
             names = sorted(unknown_material_icons)
             more = f' and {len(names) - 3} more' if len(names) > 3 else ''
@@ -711,6 +721,38 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             self._write_feed(config)
         if self.config.robots_txt:
             self._write_robots(config)
+
+    @event_priority(-100)
+    def _index_fields(self, *, config: MkDocsConfig) -> None:
+        """Add every `{.fields}` entry to the search index, so `site_url` lands on its row.
+
+        After the search plugin has written the index, whatever its place in `plugins`."""
+        path = os.path.join(config.site_dir, 'search', 'search_index.json')
+        if not self.fields or 'search' not in config.plugins or not os.path.isfile(path):
+            return
+        with open(path, encoding='utf-8') as f:
+            data = json.load(f)
+        docs = data.get('docs')
+        if not isinstance(docs, list):
+            return
+        known = {d.get('location') for d in docs}
+        out: list[dict] = []
+        pending = {url: list(entries) for url, entries in self.fields.items()}
+        for i, d in enumerate(docs):
+            out.append(d)
+            loc = d.get('location', '')
+            page = loc.split('#', 1)[0]
+            nxt = docs[i + 1].get('location', '').split('#', 1)[0] if i + 1 < len(docs) else None
+            # After the page's last section, so its own results come first.
+            if page in pending and nxt != page:
+                for e in pending.pop(page):
+                    entry = {'location': f"{page}#{e['id']}", 'title': e['title'], 'text': e['text']}
+                    if entry['location'] not in known:
+                        out.append(entry)
+        data['docs'] = out
+        utils.write_file(json.dumps(data, sort_keys=True, separators=(',', ':')).encode('utf-8'), path)
+
+    on_post_build = CombinedEvent(_on_post_build, _index_fields)
 
     def _write_robots(self, config: MkDocsConfig) -> None:
         """A robots.txt that points crawlers at the sitemap of every language.
@@ -853,6 +895,63 @@ def _page_markdown(page: Page) -> str:
 
 
 _POST_NAME_RE = re.compile(r'^(?P<y>\d{4})-(?P<m>\d{2})-(?P<d>\d{2})-(?P<slug>.+)\.md$')
+
+
+class _FieldParser(HTMLParser):
+    """The `{.fields}` entries of a page: anchor, name and description text."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.entries: list[dict[str, str]] = []
+        self._depth = 0
+        self._part: str | None = None
+        self._part_depth = 0
+        self._cur: dict[str, Any] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        a = dict(attrs)
+        cls = (a.get('class') or '').split()
+        if self._cur is None:
+            if tag == 'div' and 'sumi-field' in cls and a.get('id'):
+                self._cur = {'id': a['id'], 'title': [], 'meta': [], 'text': []}
+                self._depth = 1
+            return
+        if tag in ('br', 'img', 'hr', 'input', 'source', 'wbr'):
+            return
+        self._depth += 1
+        if self._part is None:
+            for name, part in (('sumi-field-name', 'title'), ('sumi-chip', 'meta'), ('sumi-field-body', 'text')):
+                if name in cls:
+                    self._part, self._part_depth = part, self._depth
+        elif tag in ('p', 'div', 'li'):
+            self._cur[self._part].append(' ')
+
+    def handle_endtag(self, tag: str) -> None:
+        if self._cur is None or tag in ('br', 'img', 'hr', 'input', 'source', 'wbr'):
+            return
+        if self._part is not None and self._depth == self._part_depth:
+            self._cur[self._part].append(' ')
+            self._part = None
+        self._depth -= 1
+        if self._depth == 0:
+            c = self._cur
+            clean = lambda parts: ' '.join(''.join(parts).split())  # noqa: E731
+            text = clean(c['text'])
+            meta = clean(c['meta'])
+            self.entries.append({'id': c['id'], 'title': clean(c['title']),
+                                 'text': f'{meta} · {text}' if meta and text else meta or text})
+            self._cur = None
+
+    def handle_data(self, data: str) -> None:
+        if self._cur is not None and self._part is not None:
+            self._cur[self._part].append(data)
+
+
+def _field_entries(html: str) -> list[dict[str, str]]:
+    parser = _FieldParser()
+    parser.feed(html)
+    parser.close()
+    return [e for e in parser.entries if e['title']]
 
 
 def _strip_tags(html: str) -> str:

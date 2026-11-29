@@ -62,6 +62,54 @@ def test_fields(md):
     assert '<strong>port</strong>' in html
 
 
+def test_fields_have_anchors(md):
+    html = md("""
+        ## strict
+
+        | Name | Type | Description |
+        | --- | --- | --- |
+        | `site_url` | string | The address. |
+        | `strict` | boolean | Stop on warnings. |
+        | `theme.palette` *(new)* | string | Colours. |
+        | `--dev-addr` | string | Address. |
+        | `own`{#mine} | string | Own anchor. |
+        {.fields}
+        """)
+    ids = re.findall(r'<div class="sumi-field" id="([^"]+)"', html)
+    # A heading keeps its anchor; the field that repeats it gets a suffix.
+    assert ids == ['site_url', 'strict-2', 'theme.palette', 'dev-addr', 'mine']
+    assert '<h2 id="strict">' in html
+    assert '<code id="mine">' not in html
+    assert '<a aria-label="Link to this entry" class="sumi-field-link" href="#site_url"></a>' in html
+
+
+def test_field_link_label_follows_language(md):
+    html = md('| Name | Description |\n| --- | --- |\n| `a` | b |\n{.fields}', language='zh')
+    assert 'aria-label="链接到此条目"' in html
+
+
+def test_video_from_image_syntax(md):
+    html = md("""
+        ![A demo](media/demo.mp4)
+
+        ![Loop](loop.webm){.autoplay width="320" poster="loop.jpg"}
+
+        ![Clip](clip.mp4)
+        {caption="A caption"}
+
+        ![Still](photo.png)
+        """)
+    assert ('<video aria-label="A demo" class="sumi-video" controls="" playsinline="" preload="none" src="media/demo.mp4">'
+            '<a href="media/demo.mp4">A demo</a></video>') in html
+    loop = re.search(r'<video[^>]*aria-label="Loop"[^>]*>', html).group(0)
+    assert 'data-autoplay=""' in loop and 'muted=""' in loop and 'loop=""' in loop and 'controls' not in loop
+    assert 'width="320"' in loop and 'poster="loop.jpg"' in loop
+    assert 'src="loop.webm"' in html and '<source' not in html
+    assert re.search(r'<figure class="sumi-figure"><video[^>]*>.*?</video><figcaption>A caption</figcaption>', html)
+    assert '<img alt="Still" decoding="async" loading="lazy" src="photo.png"' in html
+    assert 'sumi-poster' not in html
+
+
 def test_table_caption_and_flags(md):
     html = md('| a | b |\n| - | - |\n| 1 | 2 |\n{.wide .striped caption="Numbers"}')
     assert '<caption>Numbers</caption>' in html

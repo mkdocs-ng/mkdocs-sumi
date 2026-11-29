@@ -86,6 +86,8 @@
   --sumi-side-w: 272px;
   --sumi-rail-w: 232px;
   --sumi-content-w: 48rem;
+  /* The page shell: sidebar, content and table of contents; header and footer line up with it. */
+  --sumi-shell-w: 1480px;
   --sumi-ease: cubic-bezier(.2, .7, .2, 1);
   color-scheme: light;
 }
@@ -262,7 +264,7 @@ button { font: inherit; color: inherit; }
 
 /* ── Announcement ──────────────────────────────────────────────────────── */
 .sumi-announce { position: relative; background: var(--sumi-fg); color: var(--sumi-bg); font-size: 14px; }
-.sumi-announce-inner { max-width: 1480px; margin: 0 auto; padding: 8px 56px; text-align: center; }
+.sumi-announce-inner { max-width: var(--sumi-shell-w); margin: 0 auto; padding: 8px 56px; text-align: center; }
 .sumi-announce a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .sumi-announce-close { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; color: inherit; width: 30px; height: 30px; }
 .sumi-announce-close:hover { background: rgba(127, 127, 127, .25); color: inherit; }
@@ -273,7 +275,7 @@ button { font: inherit; color: inherit; }
   -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
   border-bottom: 1px solid var(--sumi-line);
 }
-.sumi-header-inner { display: flex; align-items: center; gap: 8px; height: 100%; max-width: 1480px; margin: 0 auto; padding: 0 20px; }
+.sumi-header-inner { display: flex; align-items: center; gap: 8px; height: 100%; max-width: var(--sumi-shell-w); margin: 0 auto; padding: 0 20px; }
 /* Nothing beside the content (a landing page, a blog, a page without sidebar and table of contents):
    the header and footer line up with the centred content instead of the window. */
 @media (min-width: 921px) {
@@ -340,7 +342,7 @@ button { font: inherit; color: inherit; }
 
 /* ── Shell ──────────────────────────────────────────────────────────────── */
 .sumi-shell {
-  flex: 1; display: grid; width: 100%; max-width: 1480px; margin: 0 auto; padding: 0 20px;
+  flex: 1; display: grid; width: 100%; max-width: var(--sumi-shell-w); margin: 0 auto; padding: 0 20px;
   grid-template-columns: var(--sumi-side-w) minmax(0, 1fr) var(--sumi-rail-w); column-gap: 48px;
 }
 .sumi-shell--no-side { grid-template-columns: minmax(0, 1fr) var(--sumi-rail-w); }
@@ -353,6 +355,12 @@ button { font: inherit; color: inherit; }
 .sumi-main { min-width: 0; padding: 28px 0 64px; }
 .sumi-article { max-width: var(--sumi-content-w); }
 html[data-layout="wide"] .sumi-article { max-width: none; }
+/* The reader's reading width (page menu, or the - and = keys): a wider shell and a longer line. */
+html[data-width="wide"]:not([data-layout="landing"]) { --sumi-shell-w: 1760px; --sumi-content-w: 62rem; }
+html[data-width="full"]:not([data-layout="landing"]) { --sumi-shell-w: 100%; --sumi-content-w: 100%; }
+/* Only where the screen can show the difference. */
+@media (max-width: 1399px) { .sumi-width-item { display: none !important; } }
+.sumi-menu-list kbd.sumi-menu-note { padding: 0 5px; border: 1px solid var(--sumi-line); border-radius: 4px; font: 500 11px/16px var(--sumi-font-mono); }
 
 /* Sidebar */
 .sumi-sidebar { position: sticky; top: var(--sumi-header-h); align-self: start; height: calc(100vh - var(--sumi-header-h)); }
@@ -766,6 +774,18 @@ details.sumi-callout[open] > summary::after, .sumi-prose details[open]:where(:no
 .sumi-chip--required { background: color-mix(in srgb, var(--c-caution) 11%, transparent); color: var(--c-caution); font-family: var(--sumi-font); }
 .sumi-field-body { margin-top: 6px; color: var(--sumi-fg-2); font-size: 15px; }
 .sumi-field-body p:last-child { margin-bottom: 0; }
+/* Every entry has an anchor: a link to one option, and where search lands. */
+.sumi-field { scroll-margin-top: calc(var(--sumi-header-h) + 20px); }
+.sumi-field-link { padding: 0 .2em; color: var(--sumi-fg-3); font-weight: 400; text-decoration: none !important; opacity: 0; transition: opacity .15s; }
+.sumi-field-link::before { content: "#"; }
+.sumi-field:hover .sumi-field-link, .sumi-field-link:focus-visible { opacity: 1; }
+.sumi-field-link:hover { color: var(--sumi-accent); }
+.sumi-field:target {
+  margin-inline: -14px; padding-inline: 14px; background: color-mix(in srgb, var(--sumi-accent) 5%, transparent);
+  box-shadow: inset 2px 0 0 var(--sumi-accent); animation: sumi-field-flash 1.6s var(--sumi-ease);
+}
+@keyframes sumi-field-flash { from { background: color-mix(in srgb, var(--sumi-accent) 16%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .sumi-field:target { animation: none; } }
 
 /* ── API reference (mkdocstrings) ──────────────────────────────────────── */
 .sumi-prose .doc-heading { font-size: 1.1rem; line-height: 1.5; }
@@ -838,6 +858,14 @@ code.doc-symbol.doc-symbol-type_parameter::after { content: "tparam"; }
 .sumi-figure img { display: block; margin: 0 auto; border: 1px solid var(--sumi-line); }
 .sumi-figure figcaption, .sumi-diagram figcaption { margin-top: 10px; color: var(--sumi-fg-3); font-size: 13.5px; }
 .sumi-prose img.sumi-zoomable { cursor: zoom-in; }
+/* `![Demo](demo.mp4)`: a native player, sized like an image. */
+.sumi-prose video.sumi-video { display: block; max-width: 100%; height: auto; margin: 1.4em auto; border: 1px solid var(--sumi-line); border-radius: 8px; background: var(--sumi-bg-sunken); }
+.sumi-prose :is(p, li) > video.sumi-video:only-child, .sumi-figure > video.sumi-video { margin: 0 auto; }
+.sumi-prose video.sumi-video:not([width]) { width: 100%; }
+.sumi-prose video.sumi-video:not([height]):not([poster]) { aspect-ratio: 16 / 9; }
+.sumi-prose video.sumi-video.left { float: left; width: auto; margin: 0 1.2em 1em 0; }
+.sumi-prose video.sumi-video.right { float: right; width: auto; margin: 0 0 1em 1.2em; }
+.sumi-prose video.sumi-video[data-ready] { aspect-ratio: auto; }
 .sumi-diagram pre.mermaid {
   display: flex; justify-content: center; margin: 0; padding: 20px; border: 1px solid var(--sumi-line); border-radius: var(--sumi-radius);
   background: var(--sumi-bg-elev); font-family: var(--sumi-font); white-space: pre; color: var(--sumi-fg-3); overflow-x: auto;
@@ -1014,14 +1042,14 @@ a.sumi-meta:hover { color: var(--sumi-fg); }
 
 /* ── Footer ─────────────────────────────────────────────────────────────── */
 .sumi-footer { border-top: 1px solid var(--sumi-line); background: var(--sumi-bg); }
-.sumi-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; max-width: 1480px; margin: 0 auto; padding: 22px 20px; color: var(--sumi-fg-3); font-size: 13.5px; }
+.sumi-footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; max-width: var(--sumi-shell-w); margin: 0 auto; padding: 22px 20px; color: var(--sumi-fg-3); font-size: 13.5px; }
 .sumi-footer a { color: var(--sumi-fg-2); }
 .sumi-footer a:hover { color: var(--sumi-fg); }
 .sumi-footer-left { display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: min(100%, 260px); }
 .sumi-footer-left a { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
 .sumi-footer-left a:hover { text-decoration-color: currentColor; }
 .sumi-footer-right { display: flex; flex: none; align-items: center; gap: 2px; }
-.sumi-footer-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 28px 32px; max-width: 1480px; margin: 0 auto; padding: 44px 20px 32px; font-size: 14px; position: relative; }
+.sumi-footer-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 28px 32px; max-width: var(--sumi-shell-w); margin: 0 auto; padding: 44px 20px 32px; font-size: 14px; position: relative; }
 /* The rule under the link columns is as wide as their text, not their padding. */
 .sumi-footer-links::after { content: ""; position: absolute; inset: auto 20px 0; border-bottom: 1px solid var(--sumi-line); }
 .sumi-footer-head { margin-bottom: 12px; color: var(--sumi-fg); font-weight: 650; }
