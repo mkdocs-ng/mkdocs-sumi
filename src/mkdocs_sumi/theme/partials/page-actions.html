@@ -8,6 +8,9 @@
   <div class="sumi-menu sumi-actions-menu">
     <button class="sumi-icon-btn sumi-chip-icon" type="button" aria-haspopup="true" aria-expanded="false" aria-label="{{ t('page_actions') }}" title="{{ t('page_actions') }}">{{ icon('chevron-down') }}</button>
     <ul class="sumi-menu-list sumi-menu-right" role="menu">
+      {%- if sumi.copy_formatted %}
+      <li role="none"><button role="menuitem" type="button" data-sumi-copy-rich>{{ icon('clipboard-type') }}{{ t('copy_formatted') }}</button></li>
+      {%- endif %}
       {%- if sumi.markdown_url %}
       <li role="none"><a role="menuitem" href="{{ sumi.markdown_url | url }}" target="_blank">{{ icon('file-text') }}{{ t('view_markdown') }}</a></li>
       {%- endif %}

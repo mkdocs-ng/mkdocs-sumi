@@ -76,6 +76,7 @@ class SumiConfig(base.Config):
     echarts = c.Type(bool, default=True)
     markmap = c.Type(bool, default=True)
     markdown_copy = c.Type(bool, default=True)
+    copy_formatted = c.Type(bool, default=True)
     assistant_links = c.ListOfItems(c.Choice(['chatgpt', 'claude']), default=[])
     git_dates = c.Type(bool, default=False)
     robots_txt = c.Type(bool, default=True)
@@ -384,6 +385,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             'markdown_url': self._markdown_url(page, config),
             'llms_txt': 'llms_txt' in config.plugins,
             'assistant_links': self.config.assistant_links,
+            'copy_formatted': self.config.copy_formatted,
             'last_updated': self.git_dates.get(os.path.normcase(os.path.realpath(page.file.abs_src_path)))
             if page.file.abs_src_path else None,
             'reading_time': page.meta.get('reading_time'),

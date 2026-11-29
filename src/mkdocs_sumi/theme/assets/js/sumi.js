@@ -346,6 +346,46 @@
     return getMarkdown().then(copyText).then(done);
   }
   $$('[data-sumi-copy-page]').forEach(function (b) { b.addEventListener('click', function () { copyMarkdown(b); }); });
+  // Copy with formatting: the article as inline-styled HTML (typeset.js), for
+  // editors that drop style sheets, such as WeChat Official Accounts.
+  var typesetReady = null;
+  function loadTypeset() {
+    typesetReady = typesetReady || loadScript(url('assets/js/typeset.js')).then(function () { return window.sumiTypeset; });
+    typesetReady.catch(function () { typesetReady = null; });
+    return typesetReady;
+  }
+  function copyFormatted() {
+    closeMenus();
+    var article = $('.sumi-article .sumi-prose') || $('.sumi-prose');
+    if (!article) return Promise.resolve();
+    var built = loadTypeset().then(function (run) { return run(article); });
+    var done = function () { toast(t('copied')); };
+    var legacy = function (r) {
+      return new Promise(function (resolve, reject) {
+        var put = function (e) { e.clipboardData.setData('text/html', r.html); e.clipboardData.setData('text/plain', r.text); e.preventDefault(); };
+        doc.addEventListener('copy', put);
+        var ok = false;
+        try { ok = doc.execCommand('copy'); } catch (e) {}
+        doc.removeEventListener('copy', put);
+        if (ok) resolve(); else reject();
+      });
+    };
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && window.isSecureContext) {
+      // Hand the clipboard promises, so Safari keeps the click's permission.
+      var item = new ClipboardItem({
+        'text/html': built.then(function (r) { return new Blob([r.html], { type: 'text/html' }); }),
+        'text/plain': built.then(function (r) { return new Blob([r.text], { type: 'text/plain' }); })
+      });
+      return navigator.clipboard.write([item]).then(done, function () { return built.then(legacy).then(done); });
+    }
+    return built.then(legacy).then(done);
+  }
+  $$('[data-sumi-copy-rich]').forEach(function (b) { b.addEventListener('click', copyFormatted); });
+  if ($('[data-sumi-copy-rich]')) {
+    $$('.sumi-actions-menu > button').forEach(function (b) {
+      b.addEventListener('pointerenter', function () { loadTypeset(); }, { once: true });
+    });
+  }
   $$('[data-sumi-print]').forEach(function (b) { b.addEventListener('click', function () { closeMenus(); window.print(); }); });
   $$('[data-assistant]').forEach(function (a) {
     var md = S.markdown ? new URL(S.markdown, location.href).href : location.href;
@@ -382,6 +422,8 @@
   // flowchart fetches the core and the flowchart code only. Nothing loads
   // until a diagram comes near the viewport, and diagrams render one by one.
   var features = S.features || [];
+  // Loaders typeset.js uses to redraw diagrams and charts for a copy.
+  S.lib = S.lib || {};
   if (features.indexOf('mermaid') >= 0) {
     var diagrams = $$('pre.mermaid');
     var mermaidReady = null;
@@ -415,6 +457,12 @@
         });
       }
       return mermaidReady;
+    };
+    // Run fn(mermaid) in the render queue, so it never overlaps a redraw.
+    S.lib.mermaid = function (fn) {
+      var job = queue.then(function () { return loadMermaid().then(fn); });
+      queue = job.catch(function () {});
+      return job;
     };
     var renderOne = function (d) {
       queue = queue.then(function () {
@@ -622,6 +670,10 @@
       }, option));
       fig._chart = chart;
       fig.dataset.rendered = '';
+    };
+    S.lib.echarts = function () {
+      echartsReady = echartsReady || loadScript(url('assets/sumi/vendor/echarts/echarts.min.js'));
+      return echartsReady.then(function () { return window.echarts; });
     };
     whenNear($$('.sumi-chart'), function (fig) {
       echartsReady = echartsReady || loadScript(url('assets/sumi/vendor/echarts/echarts.min.js'));
@@ -899,6 +951,7 @@
       list.push({ title: t('cmd_copy_markdown'), run: function () { copyMarkdown(); }, keys: 'copy markdown md 复制' });
       list.push({ title: t('cmd_view_markdown'), run: function () { window.open(S.markdown, '_blank'); }, keys: 'markdown source 源码' });
     }
+    if ($('[data-sumi-copy-rich]')) list.push({ title: t('cmd_copy_formatted'), run: copyFormatted, keys: 'copy formatted rich text wechat paste 复制 排版 公众号' });
     if (S.edit) list.push({ title: t('cmd_edit'), run: function () { location.href = S.edit; }, keys: 'edit github 编辑' });
     list.push({ title: t('cmd_print'), run: function () { window.print(); }, keys: 'print pdf 打印' });
     list.push({ title: t('cmd_top'), run: function () { window.scrollTo({ top: 0 }); }, keys: 'top 顶部' });

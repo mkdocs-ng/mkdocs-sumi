@@ -441,6 +441,15 @@ def test_robots_txt(tmp_path):
     assert (own / 'robots.txt').read_text(encoding='utf-8') == 'User-agent: *\nDisallow: /\n'
 
 
+def test_copy_formatted(tmp_path):
+    """The page menu offers Copy with formatting, and typeset.js ships; the option removes the item."""
+    out = _site(tmp_path / 'a', {'index.md': '# Home\n'}, BASIC)
+    assert 'data-sumi-copy-rich' in (out / 'index.html').read_text(encoding='utf-8')
+    assert (out / 'assets' / 'js' / 'typeset.js').is_file()
+    off = _site(tmp_path / 'b', {'index.md': '# Home\n'}, BASIC.replace('      - sumi\n', '      - sumi:\n          copy_formatted: false\n'))
+    assert 'data-sumi-copy-rich' not in (off / 'index.html').read_text(encoding='utf-8')
+
+
 def test_theme_env_from_other_plugins(tmp_path):
     """Plugins that render main.html with a fresh `theme.get_env()` (print-site does) get Sumi's helpers."""
     from mkdocs.plugins import BasePlugin

@@ -166,6 +166,29 @@ def test_copy_as_markdown(base_url, browser):
     ctx.close()
 
 
+def test_copy_with_formatting(base_url, browser):
+    """Inline-styled HTML in the light palette, even in dark mode: no classes, code layout kept, diagrams as images."""
+    url, _ = base_url
+    ctx = browser.new_context(color_scheme='dark', permissions=['clipboard-read', 'clipboard-write'])
+    page = ctx.new_page()
+    page.goto(url + 'docs/write/diagrams/', wait_until='networkidle')
+    page.locator('.sumi-actions-menu > button').click()
+    page.get_by_role('menuitem', name='Copy with formatting').click()
+    sync_api.expect(page.locator('.sumi-toast')).to_have_text('Copied')
+    html, text = page.evaluate("""async () => {
+      const [item] = await navigator.clipboard.read();
+      return [await (await item.getType('text/html')).text(), await (await item.getType('text/plain')).text()];
+    }""")
+    assert not re.search(r'<[^>]+\sclass=', html)
+    assert 'style="' in html and '#1d1c1a' in html
+    assert '#10100f' not in html and '#141413' not in html
+    assert '&nbsp;' in html and '<br>' in html
+    assert 'src="data:image/png' in html
+    assert '>Diagrams<' not in html and 'Permanent link' not in html
+    assert 'flowchart LR' in text
+    ctx.close()
+
+
 def test_mobile_drawer(base_url, browser):
     url, _ = base_url
     ctx = browser.new_context(viewport={'width': 390, 'height': 844})

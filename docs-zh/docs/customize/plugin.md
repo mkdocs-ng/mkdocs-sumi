@@ -25,6 +25,7 @@ plugins:
 | `echarts` | boolean | `true` | 把 `echarts` 代码块（YAML 或 JSON 配置项）渲染为数据图。见[数据图](../write/charts.md)。 |
 | `markmap` | boolean | `true` | 把 `markmap` 代码块（Markdown 大纲）渲染为思维导图。见[思维导图](../write/charts.md#mind-maps)。 |
 | `markdown_copy` | boolean | `true` | 当页面有 Markdown 副本时，显示 **复制为 Markdown** 和 **查看 Markdown**。 |
+| `copy_formatted` | boolean | `true` | 在页面菜单中显示 **复制排版**：复制带内联样式的文章，可粘贴到微信公众号等编辑器。见 [博客](../pages/blog.md#copy-to-wechat-and-other-editors)。 |
 | `assistant_links` | list | `[]` | 在页面菜单中加入“在 Claude 中打开”或“在 ChatGPT 中打开”：`claude`、`chatgpt`。默认关闭，因为它们会把页面地址发送给第三方。 |
 | `git_dates` | boolean | `false` | 根据最后一次修改该页面的 Git 提交显示“最后更新”。每次构建只运行一次 `git log`。 |
 | `robots_txt` | boolean | `true` | 当 `site_url` 是域名根目录时，生成一个列出每种语言 sitemap 的 `robots.txt`。如果 `docs/` 里已经有 `robots.txt`，就发布你自己的那份。 |

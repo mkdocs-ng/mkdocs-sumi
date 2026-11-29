@@ -78,6 +78,23 @@ plugins:
 
 A post without an `image` gets a cover drawn from the accent colour and its first tag.
 
+## Copy to WeChat and other editors
+
+**Copy with formatting** in the page menu copies the article with its layout written into each element, so a paste into an editor that ignores style sheets keeps it: WeChat Official Accounts, Zhihu, Feishu, Notion, Word or a mail client. Write the post once in Markdown, publish it here, and paste it there.
+
+The copy keeps headings, lists, links, tables, quotes, callouts, images and code blocks with their colours. It always uses the light palette, also when you read the page in dark mode, and leaves out the page title, the copy buttons and the heading anchors. Diagrams and charts are redrawn as images; formulas are copied as TeX.
+
+> [!NOTE]
+> Images are copied by address, and the editor downloads them, so they must be reachable on the web: publish the post before you paste it. WeChat keeps links only to other WeChat articles; the text of any other link stays, without the link.
+
+To remove the menu item:
+
+```yaml title="mkdocs.yml"
+plugins:
+  - sumi:
+      copy_formatted: false
+```
+
 ## Feed
 
 An Atom feed is written to `blog/feed.xml` and linked from every page's `<head>`, so feed readers find it from any URL. It needs `site_url` to produce absolute links.

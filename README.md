@@ -70,7 +70,7 @@ mkdir -p ~/.claude/skills/sumi-site && curl -fsSL https://sumi.mkdocs-ng.org/ski
 - **Search as a command palette.** <kbd>⌘</kbd> <kbd>K</kbd> searches every heading, including Chinese and Japanese, and runs commands.
 - **15 interface languages.** Arabic and Hebrew lay out right to left. With MkDocs NG, one `mkdocs.yml` builds every language, with a language menu and a side-by-side bilingual view.
 - **Written for agents too.** Every page has a Markdown twin announced in `<head>`, plus `llms.txt` and *Copy as Markdown*.
-- **One design for the whole project site.** Data-driven landing pages, a blog with tags and an Atom feed, a releases page with checksums, and a whole-site print edition.
+- **One design for the whole project site.** Data-driven landing pages, a blog with tags, an Atom feed and *Copy with formatting* for pasting posts into WeChat and other editors, a releases page with checksums, and a whole-site print edition.
 - **Keeps your MkDocs content.** Admonitions, `pymdownx` tabs and details, `mike` versions and Material's `extra` keys keep working.
 
 Coming from Material for MkDocs? [Sumi and Material compared](https://sumi.mkdocs-ng.org/docs/start/compare/) shows what Sumi adds and where Material is still ahead, and [Migrate from Material](https://sumi.mkdocs-ng.org/docs/start/migrate/) how to switch.
