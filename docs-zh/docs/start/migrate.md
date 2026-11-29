@@ -15,6 +15,10 @@ Sumi 能读取为 Material for MkDocs 编写的内容和大部分配置。先改
 +  - sumi
 ```
 
+在 `requirements.txt` 里把 `mkdocs-material` 换成 `mkdocs-sumi`。它会一并安装 MkDocs NG 和 Material 站点常用的 `pymdownx` 扩展。
+
+切换之后站点就能构建。Sumi 换了读法或略过的内容，会在构建日志里各占一行 INFO，`--strict` 构建照样通过。剩下的迁移工作，照着日志做，或者[交给 AI 编码代理](#finish-with-an-ai-agent)。
+
 ## 继续可用的部分 {#what-keeps-working}
 
 | 你在用的 | 在 Sumi 中 |
@@ -35,17 +39,34 @@ Sumi 能读取为 Material for MkDocs 编写的内容和大部分配置。先改
 | `overrides/main.html` 中的 `announce` 和 `outdated` 块 | 显示在 Sumi 的公告栏和旧版本提示中 |
 | 调用 `document$.subscribe(…)` 的脚本 | 在页面加载完成后执行 |
 | 博客：`blog/posts/`、`.authors.yml`、`date`、`authors`、`tags`、`<!-- more -->` | 原样读取 |
+| `blog` 插件（`material/blog`） | 由 Sumi 的[博客](../pages/blog.md)读取，包括 `blog_dir` 和 `enabled` |
+| `tags` 插件和 front matter 中的 `tags` | 页面里的 `<!-- material/tags -->` 或 `[TAGS]` 会列出带标签的页面 |
+| `social`、`privacy`、`offline`、`optimize`、`typeset`、`meta`、`info`、`projects` 和 `group` 插件 | 略过，每个在构建日志里留一行 |
+| 用 `material.extensions.emoji` 配置的 `pymdownx.emoji` | 装着 Material 时不变；没装时 emoji 显示为 Unicode 字符（MkDocs NG 1.11.4+） |
+| `:material-…:`、`:octicons-…:`、`:fontawesome-…:` 和 `:simple-…:` 图标 | Sumi 图标集里有同一个图标的就画出来；没有的会被略去，构建日志里会列出 |
+| `material.extensions.preview` | 没装 Material 时略过（MkDocs NG 1.11.4+） |
+| `custom_dir` 模板里的 `lang.t()`、`.icons/…` 和 Material partial | 照常渲染：`lang.t()` 给出 Sumi 的文案，`.icons/…` 给出对应的 Sumi 图标，Material 独有的 partial 输出为空 |
 | front matter 中的 `hide: [toc, navigation]` | 改为 `hide: [toc, sidebar]` |
 {.wide}
 
 ## 需要调整的部分 {#what-changes}
 
 - `theme.features` 的其他条目会被忽略，Sumi 的[主题选项](../customize/theme.md)提供了对应的设置。
-- 用 `emoji_index: !!python/name:material.extensions.emoji.twemoji` 配置的 `pymdownx.emoji` 需要安装 Material，否则构建会中止。请删掉 `emoji_index` 和 `emoji_generator` 两行，图标改写成 `:lucide-name:` 或 `:brand-name:`（见[按键与图标](../write/keys-icons.md)）；之后 `:material-…:` 和 `:octicons-…:` 会显示为文字。
-- Material 自带的插件 `blog`、`tags`、`social`、`privacy` 和 `offline` 属于 Material 本身，请从 `plugins` 中删除。Sumi 的[博客](../pages/blog.md)能读取 Material 的文章，Sumi 不从其他服务器加载任何内容，分享链接的图片用 `theme.social_image` 设置。
-- 暂不支持代码注释（`# (1)!`）和 `[TAGS]` 标记：注释会显示为代码里的普通注释，后面跟着它的列表。
-- Sumi 不使用 Material 的 partial，比如 `partials/copyright.html`。Sumi 的 partial 见[覆盖模板](../customize/overrides.md)。
+- Sumi 不生成社交卡片：分享链接的图片用 `theme.social_image` 统一设置。`meta` 插件的 `.meta.yml` 默认值不会生效，请把这些键写进每个页面的 front matter。
+- 不支持代码注释（`# (1)!`）：注释会显示为代码里的普通注释，后面跟着它的列表。
+- Sumi 找不到对应图标的会被略去。请改写成 `:lucide-name:` 或 `:brand-name:`（见[按键与图标](../write/keys-icons.md)）。
+- `custom_dir` 里为 Material 写的、会替换 Sumi 同名 partial 的文件（比如 `partials/footer.html`）会被搁置，改用 Sumi 自己的，因为它的标记在这里没有样式。Sumi 没有的块（比如自定义首页里的 `tabs` 和 `hero`）不会显示：请把那一页改写成[落地页](../pages/landing.md)。Sumi 的 partial 和块见[覆盖模板](../customize/overrides.md)。
 - 不模拟 Material Insiders 的功能。
+
+## 交给 AI 编码代理收尾 {#finish-with-an-ai-agent}
+
+Sumi 保证切换后的站点能构建；剩下的迁移工作很机械，Claude Code 这类编码代理做得很好。把 [Sumi 技能文件](https://sumi.mkdocs-ng.org/skill.md)交给它（里面有一节专讲从 Material 迁移），然后说：
+
+```text
+按照 https://sumi.mkdocs-ng.org/skill.md，把这个站点从 Material for MkDocs 迁移到 Sumi。
+```
+
+代理以构建日志为依据：每一行提到 Material 的日志，就是一处要改写的地方。
 
 > [!NOTE]
 > 如果切换后某个页面显示不对，请[提交 issue](https://github.com/mkdocs-ng/mkdocs-sumi/issues)，附上导致问题的 Markdown。
