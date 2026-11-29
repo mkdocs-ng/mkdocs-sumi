@@ -15,6 +15,10 @@ Sumi reads the content and most of the configuration written for Material for Mk
 +  - sumi
 ```
 
+In `requirements.txt`, replace `mkdocs-material` with `mkdocs-sumi`. It installs MkDocs NG and the `pymdownx` extensions Material sites use.
+
+After the switch the site builds. What Sumi reads differently or leaves out is listed in the build log, one INFO line each, and the build still passes `--strict`. To finish the move, follow the log or [hand it to an AI agent](#finish-with-an-ai-agent).
+
 ## What keeps working
 
 | You use | In Sumi |
@@ -35,17 +39,34 @@ Sumi reads the content and most of the configuration written for Material for Mk
 | `announce` and `outdated` blocks in `overrides/main.html` | Shown in Sumi's announcement bar and old-version banner |
 | Scripts that call `document$.subscribe(…)` | Run once the page has loaded |
 | Blog: `blog/posts/`, `.authors.yml`, `date`, `authors`, `tags`, `<!-- more -->` | Read as-is |
+| The `blog` plugin (`material/blog`) | Read by Sumi's [blog](../pages/blog.md), including `blog_dir` and `enabled` |
+| The `tags` plugin and `tags` front matter | `<!-- material/tags -->` or `[TAGS]` on a page lists the tagged pages |
+| The `social`, `privacy`, `offline`, `optimize`, `typeset`, `meta`, `info`, `projects` and `group` plugins | Skipped, with one line in the build log each |
+| `pymdownx.emoji` with `material.extensions.emoji` | Unchanged while Material is installed. Without it, emoji are Unicode characters (MkDocs NG 1.11.4+) |
+| `:material-…:`, `:octicons-…:`, `:fontawesome-…:` and `:simple-…:` icons | Drawn with the same icon from Sumi's set where it has one; the build log names those it leaves out |
+| `material.extensions.preview` | Skipped when Material isn't installed (MkDocs NG 1.11.4+) |
+| `lang.t()`, `.icons/…` and Material partials in `custom_dir` templates | Render: `lang.t()` gives Sumi's strings, `.icons/…` the matching Sumi icon, a Material-only partial nothing |
 | `hide: [toc, navigation]` front matter | `hide: [toc, sidebar]` |
 {.wide}
 
 ## What changes
 
 - Other `theme.features` entries are ignored. Sumi's [theme options](../customize/theme.md) cover the same ground.
-- `pymdownx.emoji` set up with `emoji_index: !!python/name:material.extensions.emoji.twemoji` needs Material installed, or the build stops. Remove the `emoji_index` and `emoji_generator` lines and write icons as `:lucide-name:` or `:brand-name:` ([keys and icons](../write/keys-icons.md)); `:material-…:` and `:octicons-…:` then show as text.
-- Material's own plugins, `blog`, `tags`, `social`, `privacy` and `offline`, are part of Material: remove them from `plugins`. Sumi's [blog](../pages/blog.md) reads Material's posts, Sumi loads nothing from other servers, and `theme.social_image` sets the image for shared links.
-- Code annotations (`# (1)!`) and the `[TAGS]` marker are not supported yet: an annotation shows as a code comment followed by its list.
-- Material's partials, such as `partials/copyright.html`, aren't used by Sumi. See [overriding templates](../customize/overrides.md) for Sumi's.
+- Sumi doesn't draw social cards: `theme.social_image` sets one image for shared links. The `meta` plugin's `.meta.yml` defaults aren't applied: put those keys in each page's front matter.
+- Code annotations (`# (1)!`) are not supported: an annotation shows as a code comment followed by its list.
+- Icons Sumi has no match for are left out. Write them as `:lucide-name:` or `:brand-name:` ([keys and icons](../write/keys-icons.md)).
+- A `custom_dir` partial written for Material that replaces one of Sumi's, such as `partials/footer.html`, is set aside for Sumi's own, since its markup has no styles here. Blocks Sumi doesn't have, such as `tabs` and `hero` in a custom home page, aren't shown: rebuild that page as a [landing page](../pages/landing.md). See [overriding templates](../customize/overrides.md) for Sumi's partials and blocks.
 - Material Insiders features are not emulated.
+
+## Finish with an AI agent
+
+Sumi promises that the switched site builds; the rest of the move is mechanical, and a coding agent such as Claude Code does it well. Give the agent the [Sumi skill](https://sumi.mkdocs-ng.org/skill.md), which has a section on moving from Material, and ask:
+
+```text
+Move this site from Material for MkDocs to Sumi, following https://sumi.mkdocs-ng.org/skill.md.
+```
+
+The agent works from the build log: each line that names Material is one thing to rewrite.
 
 > [!NOTE]
 > If a page looks wrong after switching, [open an issue](https://github.com/mkdocs-ng/mkdocs-sumi/issues) with the Markdown that causes it.

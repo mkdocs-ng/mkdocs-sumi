@@ -65,6 +65,8 @@ plugins:
 站点：[名称、读者、栏目、语言、部署在哪里]
 ```
 
+这个技能文件也能把现有的 Material for MkDocs 站点迁移过来，见[迁移](start/migrate.md#finish-with-an-ai-agent)。
+
 想让以后的每次会话都能用上，就把它存到代理读取技能的位置：
 
 ```sh {tab="Claude Code"}

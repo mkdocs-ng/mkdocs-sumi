@@ -28,6 +28,8 @@ dependencies = [
     "mkdocs-ng >=1.9",
     "Markdown >=3.6",
     "Pygments >=2.16",
+    # Most sites coming from Material use its extensions; Sumi styles them.
+    "pymdown-extensions >=10.0",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +46,19 @@ sumi = "mkdocs_sumi.theme"
 
 [project.entry-points."mkdocs.plugins"]
 sumi = "mkdocs_sumi.plugin:SumiPlugin"
+# Material for MkDocs' built-in plugins: with `theme: sumi`, `tags` is looked up
+# as `sumi/tags` first, so a site that switches from Material keeps building.
+"sumi/blog" = "mkdocs_sumi.material_plugins:BlogPlugin"
+"sumi/group" = "mkdocs_sumi.material_plugins:GroupPlugin"
+"sumi/info" = "mkdocs_sumi.material_plugins:InfoPlugin"
+"sumi/meta" = "mkdocs_sumi.material_plugins:MetaPlugin"
+"sumi/offline" = "mkdocs_sumi.material_plugins:OfflinePlugin"
+"sumi/optimize" = "mkdocs_sumi.material_plugins:OptimizePlugin"
+"sumi/privacy" = "mkdocs_sumi.material_plugins:PrivacyPlugin"
+"sumi/projects" = "mkdocs_sumi.material_plugins:ProjectsPlugin"
+"sumi/social" = "mkdocs_sumi.material_plugins:SocialPlugin"
+"sumi/tags" = "mkdocs_sumi.material_plugins:TagsPlugin"
+"sumi/typeset" = "mkdocs_sumi.material_plugins:TypesetPlugin"
 
 [project.entry-points."markdown.extensions"]
 sumi = "mkdocs_sumi.markdown.extension:SumiExtension"

@@ -21,6 +21,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass, field
 from importlib import resources
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, unquote, urlsplit
 
@@ -39,7 +40,9 @@ from mkdocs.structure.pages import Page
 
 from mkdocs_sumi import material as material_config
 from mkdocs_sumi.i18n import STRINGS, format_date, is_rtl, og_locale, translator
-from mkdocs_sumi.icons import has_icon, icon
+from mkdocs_sumi.icons import has_icon, icon, unknown_material_icons
+from mkdocs_sumi import material_templates
+from mkdocs_sumi.material_templates import MaterialFallbackLoader, material_t
 
 if TYPE_CHECKING:
     from jinja2 import Environment
@@ -47,6 +50,7 @@ if TYPE_CHECKING:
     from mkdocs.config.defaults import MkDocsConfig
 
 log = logging.getLogger('mkdocs.plugins.sumi')
+_THEME_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), 'theme'))
 
 _CJK_RE = re.compile(r'[぀-ヿ㐀-䶿一-鿿가-힯]')
 _WORD_RE = re.compile(r'[A-Za-z0-9_\'-]+')
@@ -138,10 +142,19 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.language = 'en'
         self.authors: dict[str, dict[str, str]] = {}
         self.blog_index: str | None = None
+        self.theme_dirs: list[str] = []
 
     # -- configuration -------------------------------------------------------
 
-    def on_config(self, config: MkDocsConfig) -> MkDocsConfig:
+    @event_priority(100)
+    def _on_config_early(self, config: MkDocsConfig) -> None:
+        # Before other plugins: Material's own (with Material installed) render
+        # its templates from `on_config`, which Sumi's template fallbacks catch.
+        if config.theme.name == 'sumi':
+            self.theme_dirs = list(config.theme.dirs)
+            self._patch_get_env(config)
+
+    def _on_config(self, config: MkDocsConfig) -> MkDocsConfig:
         if config.theme.name != 'sumi':
             log.warning("The 'sumi' plugin is meant to be used with 'theme: sumi'.")
         else:
@@ -182,11 +195,15 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.authors = dict(self.config.blog.authors)
         return config
 
+    on_config = CombinedEvent(_on_config_early, _on_config)
+
     def on_pre_build(self, *, config: MkDocsConfig) -> None:
         self.features.clear()
         self.contents.clear()
         self.posts.clear()
         self.blog_index = None
+        unknown_material_icons.clear()
+        material_templates.noted.clear()
 
     # -- blog ------------------------------------------------------------------
 
@@ -591,6 +608,10 @@ class SumiPlugin(BasePlugin[SumiConfig]):
     def on_env(self, env: Environment, *, config: MkDocsConfig, files: Files) -> Environment:
         self.files = files
         self._install(env)
+        self._patch_get_env(config)
+        return env
+
+    def _patch_get_env(self, config: MkDocsConfig) -> None:
         # Some plugins (print-site, for one) render the theme's templates with
         # a fresh `theme.get_env()` after the build: give that env Sumi's
         # helpers too, or base.html fails on `t` and `icon`.
@@ -603,11 +624,18 @@ class SumiPlugin(BasePlugin[SumiConfig]):
 
             theme.get_env = sumi_get_env  # type: ignore[method-assign]
             theme._sumi_env_patched = True  # type: ignore[attr-defined]
-        return env
 
     def _install(self, env: Environment) -> Environment:
+        if self.theme_dirs and env.loader is not None and not isinstance(env.loader, MaterialFallbackLoader):
+            # Overrides written for Material (custom_dir) render without failing the build.
+            own = [i for i, d in enumerate(self.theme_dirs) if os.path.abspath(d) == _THEME_DIR]
+            if own:
+                env.loader = MaterialFallbackLoader(env.loader, _THEME_DIR, self.theme_dirs[:own[0]])
         env.globals['icon'] = icon
         env.globals['t'] = translator(self.language)
+        # Material's `lang.t()`, which overrides written for Material call without importing it.
+        env.globals['sumi_material_t'] = material_t(env.globals['t'])
+        env.globals.setdefault('lang', SimpleNamespace(t=env.globals['sumi_material_t']))
         env.globals['sumi_language'] = self.language
         env.globals['sumi_dir'] = 'rtl' if is_rtl(self.language) else 'ltr'
         env.globals['sumi_og_locale'] = og_locale(self.language)
@@ -661,6 +689,12 @@ class SumiPlugin(BasePlugin[SumiConfig]):
     # -- outputs ---------------------------------------------------------------
 
     def on_post_build(self, *, config: MkDocsConfig) -> None:
+        if unknown_material_icons:
+            names = sorted(unknown_material_icons)
+            more = f' and {len(names) - 3} more' if len(names) > 3 else ''
+            them = 'they are' if len(names) > 1 else 'it is'
+            log.info(f"Sumi has no icon for {', '.join(f':{n}:' for n in names[:3])}{more}, so {them} left out. "
+                     "Write `:lucide-name:` icons instead: https://sumi.mkdocs-ng.org/docs/write/keys-icons/")
         used = set().union(*self.features.values()) if self.features else set()
         vendor = resources.files('mkdocs_sumi').joinpath('vendor')
         dest = os.path.join(config.site_dir, 'assets', 'sumi', 'vendor')

@@ -37,7 +37,7 @@ from markdown.treeprocessors import Treeprocessor
 from markdown.util import AtomicString
 
 from mkdocs_sumi.i18n import format_date
-from mkdocs_sumi.icons import has_icon, icon
+from mkdocs_sumi.icons import has_icon, icon, material_icon, unknown_material_icons
 from mkdocs_sumi.markdown import charts, filetree
 from mkdocs_sumi.markdown.attrs import Attrs, match_attr_line, parse_attrs
 
@@ -347,6 +347,31 @@ class IconInline(InlineProcessor):
         name = m.group(1)
         if not has_icon(name):
             return None, None, None
+        return self.md.htmlStash.store(str(icon(name, 'sumi-icon-inline'))), m.start(0), m.end(0)
+
+
+class MaterialIconInline(InlineProcessor):
+    """Material's icon shortcodes, unless the `pymdownx.emoji` index knows them.
+
+    With Material installed its emoji index draws them; otherwise Sumi draws the
+    icons it has and leaves the rest out, with one line in the build log. The
+    attribute list Material sites add for sizing (`{ .lg .middle }`) goes too.
+    """
+
+    def _emoji_knows(self, shortcode: str) -> bool:
+        emoji = self.md.inlinePatterns['emoji'] if 'emoji' in self.md.inlinePatterns else None
+        index = getattr(emoji, 'emoji_index', None)
+        if not isinstance(index, dict):
+            return False
+        return shortcode in index.get('emoji', {}) or shortcode in index.get('aliases', {})
+
+    def handleMatch(self, m, data):  # type: ignore[override]
+        if self._emoji_knows(f':{m.group(1)}:'):
+            return None, None, None
+        name = material_icon(m.group(1))
+        if name is None:
+            unknown_material_icons.add(m.group(1))
+            return '', m.start(0), m.end(0)
         return self.md.htmlStash.store(str(icon(name, 'sumi-icon-inline'))), m.start(0), m.end(0)
 
 
@@ -674,6 +699,9 @@ class SumiExtension(Extension):
             md.inlinePatterns.register(KeysInline(r'\+\+([^+\s][^\n]*?[^+\s]|[^+\s])\+\+', md), 'sumi_keys', 186)
         if self.getConfig('icons'):
             md.inlinePatterns.register(IconInline(r':((?:lucide|brand)-[a-z0-9-]+):', md), 'sumi_icons', 184)
+            md.inlinePatterns.register(MaterialIconInline(
+                r':((?:material|octicons|fontawesome-(?:brands|solid|regular)|simple)-[a-z0-9-]+):'
+                r'(?:\{[^}\n]*\})?', md), 'sumi_material_icons', 76)
         md.treeprocessors.register(ComponentTreeprocessor(md, self), 'sumi_components', 25)
         # After attr_list (8), before toc (5).
         md.treeprocessors.register(UpdateTreeprocessor(md, self), 'sumi_updates', 7)
