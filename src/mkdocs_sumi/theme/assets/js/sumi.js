@@ -407,7 +407,10 @@
     if (next !== WIDTHS[i] || dir === 0) setWidth(next, announce);
   }
   $$('[data-sumi-width-value]').forEach(function (el) { el.textContent = widthLabel(root.dataset.width || 'standard'); });
-  $$('[data-sumi-width]').forEach(function (b) { b.addEventListener('click', function () { stepWidth(0, false); }); });
+  // From the page menu: close the menu first. The page reflows to the new
+  // width and the menu would move with its button, out from under the
+  // pointer, so the next click would miss. The toast says the new width.
+  $$('[data-sumi-width]').forEach(function (b) { b.addEventListener('click', function () { closeMenus(); stepWidth(0, true); }); });
 
   // Collapsible blocks in the content: `???` callouts, <details>, folded source.
   var foldables = $$('.sumi-prose details').filter(function (d) { return !d.closest('.sumi-filetree, .sumi-toc-inline'); });
