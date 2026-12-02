@@ -158,6 +158,14 @@ def test_reading_width_and_collapse_all(base_url, browser):
     assert pg.evaluate(opened) == pg.evaluate("document.querySelectorAll('.sumi-prose details').length") > 0
     pg.keyboard.press('o')
     assert pg.evaluate(opened) == 0
+    # From the page menu: one click moves to the next width and closes the
+    # menu, so the reflowed page does not leave the menu under the pointer.
+    menu = pg.locator('.sumi-actions-menu').first
+    menu.locator('> button').click()
+    menu.locator('[data-sumi-width]').click()
+    assert pg.evaluate('document.documentElement.dataset.width') == 'wide'
+    assert 'is-open' not in (menu.get_attribute('class') or '')
+    assert pg.evaluate(width) > standard
     ctx.close()
 
 
