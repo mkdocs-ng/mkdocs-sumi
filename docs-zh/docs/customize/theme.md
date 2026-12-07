@@ -33,11 +33,12 @@ theme:
 | `header_button` | mapping | | 页眉末尾的按钮，例如“开始使用”：`text` 和 `link`。见[页眉链接与按钮](#header-links-and-button)。 |
 | `navigation_tabs` | boolean 或 `always` | `true` | 在页眉中把顶层章节显示为标签。设为 `false` 时，整个导航都放在侧边栏中。设为 `always` 时，即使导航没有章节，也把顶层页面和链接显示为标签，适合只有几个页面的站点。 |
 | `toc_depth` | integer | `3` | 页面目录中最深的标题级别。 |
-| `hide` | list | `[]` | 在每个页面上隐藏的部分：`toc`、`sidebar`、`breadcrumbs`、`actions`、`pager`、`footer`、`feedback`、`comments`。 |
+| `hide` | list | `[]` | 在每个页面上隐藏的部分：`toc`、`sidebar`、`breadcrumbs`、`actions`、`pager`、`footer`、`feedback`、`comments`、`share`。 |
 | `version_provider` | string | | 设为 `mike` 显示版本菜单。见[导航](navigation.md#versions)。 |
 | `versions` | list | | 放在站点文件夹里的各个版本，最新的在前：`title` 和 `path`。见[导航](navigation.md#versions-in-folders)。 |
 | `bilingual_view` | boolean | `true` | 多语言站点上，提供页面与译文并排阅读的双语对照视图。见[语言](i18n.md#bilingual-view)。 |
 | `comments` | mapping | | 文档页和博客文章下方的 Giscus 评论。见[评论](../run/comments.md)。 |
+| `share` | list | `[]` | 博客文章下方的分享链接：`x`、`bluesky`、`mastodon`、`linkedin`、`hackernews`、`reddit`、`copy` 等。见[博客](../pages/blog.md#share-links)。 |
 | `feedback` | boolean 或 mapping | | “这页内容对你有帮助吗？”反馈组件。Material 的 `extra.analytics.feedback` 同样有效。见[访问统计与反馈](../run/analytics.md)。 |
 | `repo_icon` | string | | 覆盖仓库图标，例如 `brand-gitlab`。默认根据 `repo_url` 识别。 |
 | `repo_stars` | boolean | `false` | 在 GitHub `repo_url` 的图标旁显示 star 数。构建站点时从 GitHub API 读取（设置了 `GITHUB_TOKEN` 时会使用它）；连不上 GitHub 时只显示图标。 |
@@ -78,6 +79,7 @@ theme:
 | `hide` | 和主题选项相同，但只作用于一个页面：`hide: [toc, pager]`。`navigation` 可以作为 `sidebar` 的别名。 |
 | `layout` | `wide` 会去掉两侧边栏，使页面占满全宽。 |
 | `comments` | `false` 关闭本页的评论；设置了 `comments.opt_in` 时，`true` 为本页打开评论。 |
+| `share` | 本页的分享链接列表；不是博客文章的页面写 `true` 用站点的 `share` 列表；`false` 不显示。 |
 | `template` | `landing.html`、`blog.html` 或 `releases.html`。见[页面类型](../pages/landing.md)。 |
 | `description` | 用于 `<meta name="description">`、链接预览、卡片和博客首页。 |
 | `subtitle` | 页面标题下方的一行副标题，例如“首次答复免费 · 书面答复”。支持行内 Markdown。 |

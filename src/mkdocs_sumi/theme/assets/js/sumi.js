@@ -346,6 +346,21 @@
     return getMarkdown().then(copyText).then(done);
   }
   $$('[data-sumi-copy-page]').forEach(function (b) { b.addEventListener('click', function () { copyMarkdown(b); }); });
+
+  /* ── Share links: copy the address, or open the device's share sheet ── */
+  $$('[data-sumi-share-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      copyText(b.getAttribute('data-sumi-share-copy')).then(function () { toast(t('copied')); }, function () {});
+    });
+  });
+  if (navigator.share) {
+    $$('[data-sumi-share-native]').forEach(function (b) {
+      b.parentNode.hidden = false;
+      b.addEventListener('click', function () {
+        navigator.share({ title: b.getAttribute('data-title') || doc.title, url: b.getAttribute('data-sumi-share-native') }).catch(function () {});
+      });
+    });
+  }
   // Copy with formatting: the article as inline-styled HTML (typeset.js), for
   // editors that drop style sheets, such as WeChat Official Accounts.
   var typesetReady = null;

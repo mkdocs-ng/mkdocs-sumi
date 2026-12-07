@@ -711,6 +711,52 @@ def test_giscus_comments_opt_in(tmp_path):
     assert 'sumi-giscus' in (out / 'on' / 'index.html').read_text(encoding='utf-8')
 
 
+def test_share_links(tmp_path):
+    config = BASIC.replace('      name: sumi\n', """      name: sumi
+      share: [x, bluesky, mastodon, linkedin, hackernews, reddit, email, copy, native, nope]
+""")
+    post = '---\ndate: 2026-01-02\n---\n# Hello & welcome\n\nText.\n'
+    out = _site(tmp_path, {
+        'index.md': '# Home\n',
+        'on.md': '---\nshare: true\n---\n# On\n',
+        'own.md': '---\nshare: [telegram, weibo]\n---\n# Own\n',
+        'blog/posts/2026-01-02-hello.md': post,
+        'blog/posts/2026-01-03-off.md': '---\ndate: 2026-01-03\nshare: false\n---\n# Off\n',
+    }, config)
+    html = (out / 'blog' / '2026' / '01' / '02' / 'hello' / 'index.html').read_text(encoding='utf-8')
+    url = 'https%3A%2F%2Fexample.com%2Fblog%2F2026%2F01%2F02%2Fhello%2F'
+    assert 'class="sumi-share"' in html
+    assert f'href="https://x.com/intent/post?text=Hello%20%26%20welcome&amp;url={url}"' in html
+    assert f'href="https://bsky.app/intent/compose?text=Hello%20%26%20welcome%20{url}"' in html
+    assert f'href="https://share.joinmastodon.org/#text=Hello%20%26%20welcome%20{url}"' in html
+    assert f'href="https://www.linkedin.com/sharing/share-offsite/?url={url}"' in html
+    assert f'href="https://news.ycombinator.com/submitlink?u={url}&amp;t=Hello%20%26%20welcome"' in html
+    assert f'href="mailto:?subject=Hello%20%26%20welcome&amp;body={url}" data-share="email"' in html
+    assert 'data-sumi-share-copy="https://example.com/blog/2026/01/02/hello/"' in html
+    assert '<li hidden><button type="button" class="sumi-share-link" data-sumi-share-native=' in html
+    # In the order given; an unknown name is left out.
+    names = re.findall(r'class="sumi-share-link"[^>]*>([^<]+)<', html)
+    assert names == ['X', 'Bluesky', 'Mastodon', 'LinkedIn', 'Hacker News', 'Reddit', 'Email', 'Copy link', 'More']
+    assert 'sumi-share' not in (out / 'blog' / '2026' / '01' / '03' / 'off' / 'index.html').read_text(encoding='utf-8')
+    # Pages other than posts only when they ask.
+    assert 'sumi-share' not in (out / 'index.html').read_text(encoding='utf-8')
+    assert 'data-share="hackernews"' in (out / 'on' / 'index.html').read_text(encoding='utf-8')
+    own = (out / 'own' / 'index.html').read_text(encoding='utf-8')
+    assert re.findall(r'data-share="(\w+)"', own) == ['telegram', 'weibo']
+
+
+def test_share_links_in_chinese_need_site_url(tmp_path):
+    config = BASIC.replace('      name: sumi\n', '      name: sumi\n      locale: zh\n      share: [weibo, email, copy]\n')
+    post = {'blog/posts/2026-01-02-hello.md': '---\ndate: 2026-01-02\n---\n# 你好\n'}
+    out = _site(tmp_path / 'a', {'index.md': '# Home\n', **post}, config)
+    html = (out / 'blog' / '2026' / '01' / '02' / 'hello' / 'index.html').read_text(encoding='utf-8')
+    assert re.findall(r'class="sumi-share-link"[^>]*>([^<]+)<', html) == ['微博', '邮件', '复制链接']
+    assert 'aria-label="分享"' in html
+    # Without site_url there is no address to share.
+    out = _site(tmp_path / 'b', {'index.md': '# Home\n', **post}, config.replace('    site_url: https://example.com/\n', ''))
+    assert 'sumi-share' not in (out / 'blog' / '2026' / '01' / '02' / 'hello' / 'index.html').read_text(encoding='utf-8')
+
+
 @pytest.mark.parametrize(('analytics', 'expected'), [
     ('provider: plausible\n        domain: docs.example.com', ['"docs.example.com"', 'https://plausible.io/js/script.js']),
     ('provider: umami\n        website_id: abc-123\n        src: https://stats.example.com/script.js',

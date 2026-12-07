@@ -1520,6 +1520,18 @@ a.sumi-tag--static { cursor: pointer; }
 .sumi-author-initial { display: grid; place-items: center; background: var(--sumi-bg-soft); color: var(--sumi-fg-2); font-weight: 700; }
 .sumi-author-name { color: var(--sumi-fg); font-weight: 600; }
 .sumi-author-desc { color: var(--sumi-fg-3); font-size: 13.5px; }
+/* Share links under a post (theme.share): one line of text links. */
+.sumi-share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 32px; font-size: 14px; }
+.sumi-post-authors + .sumi-share { margin-top: 20px; }
+.sumi-share-label { display: inline-flex; align-items: center; gap: 6px; color: var(--sumi-fg-3); }
+.sumi-share-label .sumi-icon { width: 14px; height: 14px; }
+.sumi-share-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.sumi-share-list li { margin: 0; }
+.sumi-share-list li[hidden] { display: none; }
+.sumi-share-link { padding: 0; border: 0; background: none; color: var(--sumi-fg-2); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
+.sumi-share-link:hover { color: var(--sumi-accent); }
+.sumi-share-link:focus-visible { outline: 2px solid var(--sumi-accent); outline-offset: 2px; border-radius: 2px; }
+@media print { .sumi-share { display: none; } }
 
 /* ── Releases ───────────────────────────────────────────────────────────── */
 .sumi-releases { margin-top: 1.6em; }
@@ -1644,7 +1656,7 @@ a.sumi-sidebar-title.is-current { color: var(--sumi-accent-ink); }
 /* A page inside the bilingual view: its content only. */
 .sumi-pane { --sumi-header-h: 0px; }
 .sumi-pane :is(.sumi-skip, .sumi-announce, .sumi-header, .sumi-version-banner, .sumi-sidebar, .sumi-scrim, .sumi-rail,
-  .sumi-article-top, .sumi-toc-inline, .sumi-article-footer, .sumi-footer, .sumi-comments, .sumi-feedback) { display: none !important; }
+  .sumi-article-top, .sumi-toc-inline, .sumi-article-footer, .sumi-footer, .sumi-comments, .sumi-feedback, .sumi-share) { display: none !important; }
 .sumi-pane .sumi-shell { display: block; max-width: none; padding: 28px clamp(16px, 4vw, 40px) 50vh; }
 .sumi-pane .sumi-main, .sumi-pane .sumi-article { max-width: var(--sumi-content-w); margin: 0 auto; padding: 0; }
 

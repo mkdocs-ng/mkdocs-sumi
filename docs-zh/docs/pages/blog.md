@@ -46,6 +46,7 @@ description: Sumi 0.1 发布了。
 | `description` | string | 博客首页上的摘要，也是订阅源中的概要。不写的话，使用 `<!-- more -->` 之前的文字。 |
 | `image` | string | 封面图片，路径相对于 `docs/`。显示在文章顶部、卡片视图中的文章卡片上，也作为分享文章时的预览图。设置 `hide_cover: true` 可以不在文章本身显示封面。 |
 | `draft` | boolean | 生成页面，但不放进博客首页和订阅源。 |
+| `share` | list 或 boolean | 这篇文章的[分享链接](#share-links)：单独的列表，或 `false` 不显示。 |
 {.fields}
 
 ## 作者 {#authors}
@@ -94,6 +95,38 @@ plugins:
   - sumi:
       copy_formatted: false
 ```
+
+## 分享链接 {#share-links}
+
+列出读者可以把文章分享到哪里，Sumi 就在每篇文章下面放一行分享链接，顺序和你写的一样：
+
+```yaml title="mkdocs.yml"
+theme:
+  name: sumi
+  share: [x, bluesky, mastodon, linkedin, hackernews, reddit, copy]
+```
+
+| 名称 | 打开 |
+| --- | --- |
+| `x` | X 上的新帖子，带标题和链接。 |
+| `bluesky` | Bluesky 上的新帖子。 |
+| `mastodon` | Mastodon 官方的分享页，它会问读者用的是哪个服务器，并记住。 |
+| `threads` | Threads 上的新帖子。 |
+| `linkedin` | LinkedIn 的分享框。 |
+| `facebook` | Facebook 的分享框。 |
+| `reddit` | Reddit 的投稿页，带链接和标题。 |
+| `hackernews` | Hacker News 的投稿页。 |
+| `telegram` | Telegram 的分享对话框。 |
+| `whatsapp` | 一条 WhatsApp 消息。 |
+| `weibo` | 微博的分享页。 |
+| `email` | 一封新邮件，标题作主题。 |
+| `copy` | 复制本页地址：分享到微信、Slack、Discord 就靠它。 |
+| `native` | 手机或浏览器自带的分享面板。只在浏览器支持时显示。 |
+{.fields}
+
+这些都是指向各网站分享页的普通链接：读者点击之前，不会加载这些网站的任何东西。链接要用页面的完整地址，所以需要设置 `site_url`。
+
+在文章的 front matter 里写 `share: false` 可以去掉这篇的分享链接，写一个列表可以换成别的。其他页面写 `share: true` 或一个列表也会显示。
 
 ## 订阅源 {#feed}
 

@@ -113,6 +113,11 @@ STRINGS: dict[str, dict[str, str]] = {
         'zoom_in': 'Zoom in',
         'zoom_out': 'Zoom out',
         'zoom_reset': 'Fit to window',
+        'share': 'Share',
+        'copy_link': 'Copy link',
+        'share_email': 'Email',
+        'share_weibo': 'Weibo',
+        'share_more': 'More',
     },
     'zh': {
         'field_link': '链接到此条目',
@@ -224,6 +229,11 @@ STRINGS: dict[str, dict[str, str]] = {
         'zoom_in': '放大',
         'zoom_out': '缩小',
         'zoom_reset': '适应窗口',
+        'share': '分享',
+        'copy_link': '复制链接',
+        'share_email': '邮件',
+        'share_weibo': '微博',
+        'share_more': '更多',
     },
 }
 STRINGS['zh_TW'] = {
@@ -244,6 +254,7 @@ STRINGS['zh_TW'] = {
     'feedback_yes': '有幫助', 'feedback_no': '沒幫助', 'feedback_thanks': '感謝你的回饋！',
     'comments': '留言', 'table_expand': '展開表格', 'zoom_in': '放大', 'zoom_out': '縮小',
     'zoom_reset': '符合視窗',
+    'share': '分享', 'copy_link': '複製連結', 'share_email': '郵件', 'share_weibo': '微博', 'share_more': '更多',
 }
 
 
@@ -744,6 +755,23 @@ STRINGS.update({
         'zoom_reset': 'พอดีกับหน้าต่าง',
     },
 })
+
+# The share links under a post (`theme.share`).
+for _lang, _share in {
+    'ja': {'share': '共有', 'copy_link': 'リンクをコピー', 'share_email': 'メール', 'share_weibo': '微博', 'share_more': 'その他'},
+    'ko': {'share': '공유', 'copy_link': '링크 복사', 'share_email': '이메일', 'share_weibo': '웨이보', 'share_more': '더 보기'},
+    'de': {'share': 'Teilen', 'copy_link': 'Link kopieren', 'share_email': 'E-Mail', 'share_weibo': 'Weibo', 'share_more': 'Mehr'},
+    'fr': {'share': 'Partager', 'copy_link': 'Copier le lien', 'share_email': 'E-mail', 'share_weibo': 'Weibo', 'share_more': 'Plus'},
+    'es': {'share': 'Compartir', 'copy_link': 'Copiar enlace', 'share_email': 'Correo', 'share_weibo': 'Weibo', 'share_more': 'Más'},
+    'pt_BR': {'share': 'Compartilhar', 'copy_link': 'Copiar link', 'share_email': 'E-mail', 'share_weibo': 'Weibo', 'share_more': 'Mais'},
+    'ru': {'share': 'Поделиться', 'copy_link': 'Копировать ссылку', 'share_email': 'Почта', 'share_weibo': 'Weibo', 'share_more': 'Ещё'},
+    'it': {'share': 'Condividi', 'copy_link': 'Copia link', 'share_email': 'Email', 'share_weibo': 'Weibo', 'share_more': 'Altro'},
+    'ar': {'share': 'مشاركة', 'copy_link': 'نسخ الرابط', 'share_email': 'البريد', 'share_weibo': 'ويبو', 'share_more': 'المزيد'},
+    'he': {'share': 'שיתוף', 'copy_link': 'העתקת קישור', 'share_email': 'דוא"ל', 'share_weibo': 'Weibo', 'share_more': 'עוד'},
+    'pl': {'share': 'Udostępnij', 'copy_link': 'Kopiuj link', 'share_email': 'E-mail', 'share_weibo': 'Weibo', 'share_more': 'Więcej'},
+    'th': {'share': 'แชร์', 'copy_link': 'คัดลอกลิงก์', 'share_email': 'อีเมล', 'share_weibo': 'Weibo', 'share_more': 'เพิ่มเติม'},
+}.items():
+    STRINGS[_lang].update(_share)
 STRINGS['pt'] = STRINGS['pt_BR']
 
 # Languages written right to left: the page gets `dir="rtl"`.

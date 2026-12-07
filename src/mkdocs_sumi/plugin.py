@@ -20,6 +20,7 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
+from html import unescape
 from html.parser import HTMLParser
 from importlib import resources
 from types import SimpleNamespace
@@ -58,6 +59,28 @@ _WORD_RE = re.compile(r'[A-Za-z0-9_\'-]+')
 _MORE_RE = re.compile(r'<!--\s*more\s*-->', re.I)
 _TAG_RE = re.compile(r'<[^>]+>')
 _URL_ATTR_RE = re.compile(r'(?P<attr>\s(?:href|src))="(?P<url>[^"]*)"')
+
+# Where `theme.share` sends a page: the link name and its address, with
+# {url} (the page), {title} and {text} (title and address) percent-encoded.
+# A name with no address is a button that sumi.js handles.
+SHARE_TARGETS: dict[str, tuple[str, str]] = {
+    'x': ('X', 'https://x.com/intent/post?text={title}&url={url}'),
+    'bluesky': ('Bluesky', 'https://bsky.app/intent/compose?text={text}'),
+    # Mastodon's own share page asks for the reader's server; after `#` the
+    # text stays in the browser.
+    'mastodon': ('Mastodon', 'https://share.joinmastodon.org/#text={text}'),
+    'threads': ('Threads', 'https://www.threads.com/intent/post?text={title}&url={url}'),
+    'linkedin': ('LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url={url}'),
+    'facebook': ('Facebook', 'https://www.facebook.com/sharer/sharer.php?u={url}'),
+    'reddit': ('Reddit', 'https://www.reddit.com/submit?url={url}&title={title}'),
+    'hackernews': ('Hacker News', 'https://news.ycombinator.com/submitlink?u={url}&t={title}'),
+    'telegram': ('Telegram', 'https://t.me/share/url?url={url}&text={title}'),
+    'whatsapp': ('WhatsApp', 'https://wa.me/?text={text}'),
+    'weibo': ('share_weibo', 'https://service.weibo.com/share/share.php?url={url}&title={title}'),
+    'email': ('share_email', 'mailto:?subject={title}&body={url}'),
+    'copy': ('copy_link', ''),
+    'native': ('share_more', ''),
+}
 
 
 class _BlogConfig(base.Config):
@@ -166,6 +189,12 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             style = config.theme.get('style')
             if style not in (None, 'sumi', 'paper', 'github'):
                 log.warning("Sumi: theme.style '%s' is not one of sumi, paper or github; the default style is used.", style)
+            share = config.theme.get('share')
+            if share and not isinstance(share, list):
+                log.warning("Sumi: theme.share should be a list, such as [x, linkedin, copy].")
+            for name in share if isinstance(share, list) else []:
+                if name not in SHARE_TARGETS:
+                    log.warning("Sumi: theme.share has '%s', which is not one of %s.", name, ', '.join(SHARE_TARGETS))
         # `theme.language` is what Material calls it: honour it so a site that
         # switches themes keeps its interface language. On a multi-language
         # site MkDocs NG sets `locale` for each language, so that one wins.
@@ -445,6 +474,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         ctx['translations'] = self._translations(page, config, context.get('i18n'))
         ctx['feedback'] = self._feedback(page, config)
         ctx['comments'] = self._comments(page, config)
+        ctx['share'] = self._share(page, config, ctx['is_post'])
         ctx['nav_json'] = Markup(self._nav_index())
         ctx['strings_json'] = Markup(self._strings())
         context['sumi'] = ctx
@@ -549,6 +579,37 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             'lang': conf.get('lang') or _giscus_lang(self.language),
             'theme_light': conf.get('theme_light', 'light'), 'theme_dark': conf.get('theme_dark', 'dark'),
         }
+
+    def _share(self, page: Page, config: MkDocsConfig, is_post: bool) -> list[dict[str, str]]:
+        """The share links under a post (or a page that asks for them), from `theme.share`.
+
+        `share:` in front matter is a list of its own, `true` for the site's
+        list on a page that is not a post, or `false` for none. The links need
+        the page's address, so a site without `site_url` gets none.
+        """
+        wanted = page.meta.get('share')
+        if wanted is False or _hidden(page, config, 'share') or page.meta.get('template') in ('landing.html', 'blog.html'):
+            return []
+        if isinstance(wanted, list):
+            names = wanted
+        elif is_post or wanted is True:
+            names = config.theme.get('share')
+        else:
+            return []
+        url = page.canonical_url
+        if not isinstance(names, list) or not url:
+            return []
+        t = translator(self.language)
+        title = unescape(_TAG_RE.sub('', page.title or config.site_name or '')).strip()
+        enc = {'url': quote(url, safe=''), 'title': quote(title, safe=''), 'text': quote(f'{title} {url}'.strip(), safe='')}
+        out = []
+        for name in dict.fromkeys(str(n) for n in names):
+            if name not in SHARE_TARGETS:
+                continue
+            label, href = SHARE_TARGETS[name]
+            out.append({'id': name, 'name': t(label) if label in STRINGS['en'] else label,
+                        'href': href.format(**enc) if href else url, 'title': title})
+        return out
 
     def _translations(self, page: Page, config: MkDocsConfig, i18n: dict | None) -> list[dict[str, str]]:
         """The other languages that have their own version of this page, for the bilingual view."""

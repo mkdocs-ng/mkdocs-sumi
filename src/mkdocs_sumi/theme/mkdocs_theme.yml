@@ -44,5 +44,8 @@ keyboard: true
 bilingual_view: true
 # Versions: "mike" reads the versions.json written by mike.
 version_provider: null
-# Hide parts of the page shell: any of toc, sidebar, breadcrumbs, pager, actions, footer.
+# Share links under blog posts, in this order: any of x, bluesky, mastodon, threads, linkedin,
+# facebook, reddit, hackernews, telegram, whatsapp, weibo, email, copy, native. Needs site_url.
+share: []
+# Hide parts of the page shell: any of toc, sidebar, breadcrumbs, pager, actions, footer, share.
 hide: []
