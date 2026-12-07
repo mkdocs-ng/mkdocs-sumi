@@ -46,6 +46,7 @@ The rest of the post.
 | `description` | string | The excerpt on the index and the summary in the feed. Without it, the text before `<!-- more -->` is used. |
 | `image` | string | A cover image, as a path from `docs/`. Shown at the top of the post, on its card in the card view, and as the preview when the post is shared. Set `hide_cover: true` to keep it off the post itself. |
 | `draft` | boolean | Build the page but leave it out of the index and the feed. |
+| `share` | list or boolean | The [share links](#share-links) of this post: a list of its own, or `false` for none. |
 {.fields}
 
 ## Authors
@@ -94,6 +95,38 @@ plugins:
   - sumi:
       copy_formatted: false
 ```
+
+## Share links
+
+List the places a reader can share a post to, and Sumi puts them under every post as one line of links, in your order:
+
+```yaml title="mkdocs.yml"
+theme:
+  name: sumi
+  share: [x, bluesky, mastodon, linkedin, hackernews, reddit, copy]
+```
+
+| Name | Opens |
+| --- | --- |
+| `x` | A new post on X with the title and the link. |
+| `bluesky` | A new Bluesky post. |
+| `mastodon` | Mastodon's own share page, which asks the reader for their server and remembers it. |
+| `threads` | A new Threads post. |
+| `linkedin` | LinkedIn's share box. |
+| `facebook` | Facebook's share box. |
+| `reddit` | Reddit's submit form, with the link and the title. |
+| `hackernews` | Hacker News' submit form. |
+| `telegram` | Telegram's share dialog. |
+| `whatsapp` | A WhatsApp message. |
+| `weibo` | Weibo's share page. |
+| `email` | A new mail with the title as subject. |
+| `copy` | Copies the page's address: the way to share to WeChat, Slack or Discord. |
+| `native` | The phone's or browser's own share sheet. Shown only where the browser has one. |
+{.fields}
+
+They are plain links to each site's share page: nothing from those sites loads until a reader clicks. The links need the page's full address, so set `site_url`.
+
+Set `share: false` in a post's front matter to leave them off that post, or a list of its own to change them. Other pages get them with `share: true`, or with a list.
 
 ## Feed
 

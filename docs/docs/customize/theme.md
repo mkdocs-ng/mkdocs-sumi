@@ -33,11 +33,12 @@ theme:
 | `header_button` | mapping | | A button at the end of the header, such as "Get started": `text` and `link`. See [Header links and button](#header-links-and-button). |
 | `navigation_tabs` | boolean or `always` | `true` | Show top-level sections as tabs in the header. When `false`, the whole navigation is in the sidebar. `always` shows the top-level pages and links as tabs even when the navigation has no sections, for a site of a few pages. |
 | `toc_depth` | integer | `3` | The deepest heading level in the page table of contents. |
-| `hide` | list | `[]` | Parts to hide on every page: `toc`, `sidebar`, `breadcrumbs`, `actions`, `pager`, `footer`, `feedback`, `comments`. |
+| `hide` | list | `[]` | Parts to hide on every page: `toc`, `sidebar`, `breadcrumbs`, `actions`, `pager`, `footer`, `feedback`, `comments`, `share`. |
 | `version_provider` | string | | `mike` to show a version menu. See [Navigation](navigation.md#versions). |
 | `versions` | list | | Versions kept in folders of the site, the latest first: `title` and `path`. See [Navigation](navigation.md#versions-in-folders). |
 | `bilingual_view` | boolean | `true` | On a multi-language site, offer a side-by-side view of a page and its translation. See [Languages](i18n.md#bilingual-view). |
 | `comments` | mapping | | Giscus comments under docs pages and blog posts. See [Comments](../run/comments.md). |
+| `share` | list | `[]` | Share links under blog posts: `x`, `bluesky`, `mastodon`, `linkedin`, `hackernews`, `reddit`, `copy` and more. See [Blog](../pages/blog.md#share-links). |
 | `feedback` | boolean or mapping | | A "Was this page helpful?" widget. Material's `extra.analytics.feedback` works too. See [Analytics and feedback](../run/analytics.md). |
 | `repo_icon` | string | | Override the repository icon, e.g. `brand-gitlab`. Detected from `repo_url` by default. |
 | `repo_stars` | boolean | `false` | Show the star count of a GitHub `repo_url` beside its icon. It is read from the GitHub API when the site is built (with `GITHUB_TOKEN` when set); if GitHub can't be reached, the plain icon is shown. |
@@ -78,6 +79,7 @@ Front matter on a page can change its layout:
 | `hide` | Like the theme option, for one page: `hide: [toc, pager]`. `navigation` is accepted as an alias for `sidebar`. |
 | `layout` | `wide` removes both sidebars for a full-width page. |
 | `comments` | `false` turns comments off on the page; `true` turns them on when `comments.opt_in` is set. |
+| `share` | A list of share links for the page, `true` for the site's `share` list on a page that is not a post, or `false` for none. |
 | `template` | `landing.html`, `blog.html` or `releases.html`. See [Pages](../pages/landing.md). |
 | `description` | Used for the `<meta name="description">`, link previews, cards and the blog index. |
 | `subtitle` | A line under the page title, such as "First answer free · in writing". Inline Markdown works. |

@@ -1,0 +1,20 @@
+{#- Share links under a post: see the plugin's _share(). Plain links to each
+    site's own share page: nothing of theirs loads until a reader clicks. -#}
+{%- if sumi.share %}
+<nav class="sumi-share" aria-label="{{ t('share') }}" data-pagefind-ignore>
+  <span class="sumi-share-label">{{ icon('share-2') }}{{ t('share') }}</span>
+  <ul class="sumi-share-list">
+    {%- for s in sumi.share %}
+    {%- if s.id == 'copy' %}
+    <li><button type="button" class="sumi-share-link" data-sumi-share-copy="{{ s.href | e }}">{{ s.name }}</button></li>
+    {%- elif s.id == 'native' %}
+    <li hidden><button type="button" class="sumi-share-link" data-sumi-share-native="{{ s.href | e }}" data-title="{{ s.title | e }}">{{ s.name }}</button></li>
+    {%- elif s.id == 'email' %}
+    <li><a class="sumi-share-link" href="{{ s.href | e }}" data-share="email">{{ s.name }}</a></li>
+    {%- else %}
+    <li><a class="sumi-share-link" href="{{ s.href | e }}" target="_blank" rel="noopener" data-share="{{ s.id }}">{{ s.name }}</a></li>
+    {%- endif %}
+    {%- endfor %}
+  </ul>
+</nav>
+{%- endif %}

@@ -75,6 +75,7 @@ Indent content inside a step, tab or definition by four spaces.
 | A second language: one `mkdocs.yml` with a `languages:` key (MkDocs NG 1.11+) | [Languages](https://sumi.mkdocs-ng.org/docs/customize/i18n/) |
 | Deploy to GitHub Pages, Cloudflare Pages, Netlify | [Deploy](https://sumi.mkdocs-ng.org/docs/run/deploy/) |
 | Analytics, page feedback, comments | [Analytics](https://sumi.mkdocs-ng.org/docs/run/analytics/), [comments](https://sumi.mkdocs-ng.org/docs/run/comments/) |
+| Share links under blog posts (X, Bluesky, Mastodon, LinkedIn, Hacker News, Reddit, copy link…): `theme.share` | [Blog](https://sumi.mkdocs-ng.org/docs/pages/blog/#share-links) |
 | Override a template | [Overrides](https://sumi.mkdocs-ng.org/docs/customize/overrides/) |
 
 ## Migrating from Material for MkDocs
