@@ -109,6 +109,8 @@ CALLOUT_RE = re.compile(r'^\[!(?P<type>[A-Za-z]+)\](?P<fold>[+-]?)[ \t]*(?P<titl
 # ---------------------------------------------------------------------------
 
 FENCE_OPEN_RE = re.compile(r'^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>[^`\n]*?)[ \t]*$')
+# A fence inside a blockquote or callout (`> ```text`), perhaps in a list there.
+QUOTED_FENCE_RE = re.compile(r'^(?P<indent>[ \t]*>(?:[ \t]*>)*[ \t]*)(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>[^`\n]*?)[ \t]*$')
 _KV_RE = r'(?P<key>{key})=(?:"(?P<dq>[^"]*)"|\'(?P<sq>[^\']*)\'|(?P<bare>[^\s}}]+))'
 
 
@@ -157,16 +159,28 @@ class FencePreprocessor(Preprocessor):
         i = 0
         while i < len(lines):
             m = FENCE_OPEN_RE.match(lines[i])
+            quoted = False
+            if not m and '>' in lines[i] and self._nested_fences_unsupported():
+                m = QUOTED_FENCE_RE.match(lines[i])
+                quoted = m is not None
             if not m:
                 out.append(lines[i])
                 i += 1
                 continue
             fence = m.group('fence')
-            close_re = re.compile(r'^[ \t]*' + re.escape(fence[0]) + '{' + str(len(fence)) + r',}[ \t]*$')
+            lead = r'^[ \t>]*' if quoted else r'^[ \t]*'
+            close_re = re.compile(lead + re.escape(fence[0]) + '{' + str(len(fence)) + r',}[ \t]*$')
             j = i + 1
             while j < len(lines) and not close_re.match(lines[j]):
+                if quoted and not lines[j].lstrip().startswith('>'):  # the quote ended first
+                    j = len(lines)
+                    break
                 j += 1
             if j >= len(lines):  # unclosed: leave it alone
+                if quoted:
+                    out.append(lines[i])
+                    i += 1
+                    continue
                 out.extend(lines[i:])
                 break
             out.append(_Fence(i, j, m.group('indent'), fence, m.group('info'), lines[i + 1: j], lines[j], lines[i]))
@@ -178,6 +192,8 @@ class FencePreprocessor(Preprocessor):
 
     def _emit_code(self, f: _Fence) -> list[str]:
         ind = f.indent
+        if '>' in ind:
+            return self._quoted_block(f)
         if f.lang == 'filetree':
             body = [ln[len(ind):] if ln.startswith(ind) else ln for ln in f.lines]
             return ['', ind + self._stash(filetree.render('\n'.join(body), f.title)), '']
@@ -210,6 +226,24 @@ class FencePreprocessor(Preprocessor):
         # code. `pymdownx.superfences` handles nesting itself.
         names = {type(e).__module__ for e in self.md.registeredExtensions}
         return 'pymdownx.superfences' not in names
+
+    def _quoted_block(self, f: _Fence) -> list[str]:
+        """A fence inside a blockquote or callout, as an indented code block inside the quote.
+
+        Only plain code is rewritten; a fence with a tab, a title or a diagram
+        is left as it was written.
+        """
+        if f.tab is not None or f.title is not None or f.lang in ('filetree', 'mermaid', 'echarts', 'markdown'):
+            return [f.raw, *f.lines, f.closer]
+        quote = f.indent[: f.indent.rindex('>') + 1]
+        ind = f.indent + '    '
+        names = {type(e).__module__ for e in self.md.registeredExtensions}
+        head = [f'{ind}:::{f.lang}'] if f.lang and 'markdown.extensions.codehilite' in names else []
+        body = []
+        for ln in f.lines:
+            text = ln[len(f.indent):] if ln.startswith(f.indent) else ln.lstrip(' \t>')
+            body.append(ind + text if text.strip() else quote)
+        return [quote, *head, *body, quote]
 
     def _indented_block(self, f: _Fence) -> list[str]:
         """Rewrite an indented fence as an indented code block, which nests."""
@@ -264,6 +298,10 @@ class FencePreprocessor(Preprocessor):
         return out
 
 
+_CALLOUT_LINE_RE = re.compile(r'^(?P<quote>[ \t]*(?:>[ \t]?)+)\[![A-Za-z]+\][+-]?[^\n]*$')
+_QUOTED_LIST_RE = re.compile(r'^[ \t]{0,3}(?:[-*+]|\d{1,9}[.)])[ \t]+\S')
+
+
 class BlockPreprocessor(Preprocessor):
     """Isolate `{…}` attribute lines and stash `$$` math blocks.
 
@@ -281,6 +319,14 @@ class BlockPreprocessor(Preprocessor):
         while i < len(lines):
             line = lines[i]
             stripped = line.strip()
+            # GitHub lets a list follow the `> [!NOTE]` line directly; Markdown
+            # needs a blank quote line between them, or the list runs into the title.
+            m = _CALLOUT_LINE_RE.match(line)
+            if m and i + 1 < len(lines) and _QUOTED_LIST_RE.match(lines[i + 1][len(m.group('quote')):] if
+                                                                   lines[i + 1].startswith(m.group('quote')) else ''):
+                out += [line, m.group('quote').rstrip()]
+                i += 1
+                continue
             if math and stripped.startswith('$$'):
                 ind = line[: len(line) - len(line.lstrip())]
                 rest = stripped[2:]

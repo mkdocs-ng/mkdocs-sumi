@@ -24,8 +24,9 @@
   }
   function url(path) {
     if (/^(https?:)?\/\//.test(path) || path.charAt(0) === '/') return path;
+    // `base` is relative (`..`) on pages and the site's own path (`/`, `/zh/`) on the 404 page.
     var base = S.base || '.';
-    return (base === '.' ? '' : base + '/') + path;
+    return (base === '.' ? '' : base.replace(/\/$/, '') + '/') + path;
   }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -321,6 +322,26 @@
   }
   var topLink = $('.sumi-rail-top');
   if (topLink) topLink.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); history.replaceState(null, '', location.pathname); });
+  // The floating button: after a screen and a half, when the rail's own link is not on screen.
+  var toTop = $('.sumi-to-top');
+  if (toTop && !root.classList.contains('sumi-pane')) {
+    var railEl = $('.sumi-rail');
+    var topTicking = false;
+    var topCheck = function () {
+      topTicking = false;
+      var railShown = railEl && railEl.offsetParent !== null;
+      var on = !railShown && window.scrollY > window.innerHeight * 1.5;
+      if (on && toTop.hidden) { toTop.hidden = false; requestAnimationFrame(function () { toTop.classList.add('is-on'); }); }
+      else if (!on && !toTop.hidden) { toTop.classList.remove('is-on'); toTop.hidden = true; }
+    };
+    var topSchedule = function () { if (!topTicking) { topTicking = true; requestAnimationFrame(topCheck); } };
+    window.addEventListener('scroll', topSchedule, { passive: true });
+    window.addEventListener('resize', topSchedule);
+    toTop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
+    topCheck();
+  }
 
   /* ── Page actions ──────────────────────────────────────────────────── */
   var mdCache = null;
@@ -359,6 +380,118 @@
       b.addEventListener('click', function () {
         navigator.share({ title: b.getAttribute('data-title') || doc.title, url: b.getAttribute('data-sumi-share-native') }).catch(function () {});
       });
+    });
+  }
+  /* ── 404: guess the page the reader was after ─────────────────────── */
+  // Words of the missing address against each page's address and title, so
+  // a renamed or misspelt page (/docs/write/callout/) still finds its way.
+  var guessBox = $('.sumi-404-guess');
+  if (guessBox && S.search) {
+    var words = function (str) {
+      return String(str || '').toLowerCase().replace(/\.(html?|md)$/, '').split(/[^a-z0-9\u00c0-\uffff]+/)
+        .filter(function (w) { return w && w !== 'index' && !/^\d+$/.test(w); });
+    };
+    var edits = function (a, b) {
+      if (Math.abs(a.length - b.length) > 2) return 3;
+      var prev = [], cur, i, j;
+      for (j = 0; j <= b.length; j++) prev[j] = j;
+      for (i = 1; i <= a.length; i++) {
+        cur = [i];
+        for (j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        prev = cur;
+      }
+      return prev[b.length];
+    };
+    var near = function (w, list) {
+      var best = 0;
+      list.forEach(function (x) {
+        var s = x === w ? 1 : (x.length > 2 && w.length > 2 && (x.indexOf(w) === 0 || w.indexOf(x) === 0)) ? 0.8
+          : (w.length > 4 && edits(w, x) <= (w.length > 7 ? 2 : 1)) ? 0.7 : 0;
+        if (s > best) best = s;
+      });
+      return best;
+    };
+    // On the 404 page `base` is the site's own path (`/`, `/zh/`), not a relative one.
+    var siteRoot404 = new URL(String(S.base || '.').replace(/\/?$/, '/'), location.href);
+    var rootPath = siteRoot404.pathname;
+    var asked = location.pathname.indexOf(rootPath) === 0 ? location.pathname.slice(rootPath.length) : location.pathname;
+    var askedWords = words(asked);
+    var lastWords = words(asked.replace(/\/+$/, '').split('/').pop());
+    if (askedWords.length) {
+      fetch(S.search).then(function (r) { return r.json(); }).then(function (data) {
+        var seen = {};
+        var scored = (data.docs || []).filter(function (d) {
+          if (d.location.indexOf('#') >= 0 || seen[d.location]) return false;
+          return (seen[d.location] = true);
+        }).map(function (d) {
+          var pathWords = words(d.location), titleWords = words(d.title);
+          var score = 0;
+          askedWords.forEach(function (w) {
+            var weight = lastWords.indexOf(w) >= 0 ? 2 : 1;
+            score += weight * Math.max(near(w, pathWords), 0.8 * near(w, titleWords));
+          });
+          return { d: d, s: score - 0.05 * pathWords.length };
+        }).filter(function (x) { return x.s >= 1; });
+        scored.sort(function (a, b) { return b.s - a.s; });
+        if (!scored.length) return;
+        // Only the clear matches: a page well behind the best one is noise.
+        var floor = scored[0].s * 0.6;
+        var ul = $('ul', guessBox);
+        scored.filter(function (x) { return x.s >= floor; }).slice(0, 4).forEach(function (x) {
+          var li = doc.createElement('li');
+          var href = new URL(x.d.location || './', siteRoot404);
+          li.innerHTML = '<a href="' + esc(href.href) + '"><span>' + esc(x.d.title || x.d.location) + '</span>' +
+            '<small>' + esc(href.pathname) + '</small></a>';
+          ul.appendChild(li);
+        });
+        guessBox.hidden = false;
+      }).catch(function () {});
+    }
+  }
+
+  /* ── Language suggestion: the page in the language the reader prefers ─ */
+  // A language the reader picked from the menu counts first, then the
+  // browser's own list. Nothing happens if the page is already in the first
+  // of those that the site has; closing the bar keeps it away for a year.
+  $$('[data-lang-link]').forEach(function (a) {
+    a.addEventListener('click', function () { store.set('lang', a.getAttribute('hreflang') || ''); });
+  });
+  var suggestBars = $$('.sumi-lang-suggest');
+  if (suggestBars.length && !(Date.now() - (+store.get('lang-suggest-off') || 0) < 365 * 864e5)) {
+    var norm = function (code) { return String(code || '').toLowerCase().replace('_', '-'); };
+    var primary = function (code) { return norm(code).split('-')[0]; };
+    var here = norm(root.lang);
+    var prefs = [store.get('lang')].concat(navigator.languages || [navigator.language]).filter(Boolean);
+    var offer = null;
+    for (var pi = 0; pi < prefs.length && !offer; pi++) {
+      var pref = norm(prefs[pi]);
+      if (pref === here || primary(pref) === primary(here)) break;
+      offer = suggestBars.filter(function (b) { return norm(b.dataset.lang) === pref; })[0] ||
+        suggestBars.filter(function (b) { return primary(b.dataset.lang) === primary(pref); })[0] || null;
+    }
+    if (offer) {
+      offer.hidden = false;
+      $('.sumi-lang-suggest-close', offer).addEventListener('click', function () {
+        offer.hidden = true;
+        store.set('lang-suggest-off', String(Date.now()));
+      });
+    }
+  }
+
+  // QR codes are <details>: one open at a time, closed by Escape or a click elsewhere.
+  var qrs = $$('.sumi-share-qr');
+  if (qrs.length) {
+    qrs.forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (d.open) qrs.forEach(function (o) { if (o !== d) o.open = false; });
+      });
+    });
+    doc.addEventListener('click', function (e) {
+      qrs.forEach(function (d) { if (d.open && !d.contains(e.target)) d.open = false; });
+    });
+    doc.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      qrs.forEach(function (d) { if (d.open) { d.open = false; $('summary', d).focus(); } });
     });
   }
   // Copy with formatting: the article as inline-styled HTML (typeset.js), for

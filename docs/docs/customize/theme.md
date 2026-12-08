@@ -37,8 +37,10 @@ theme:
 | `version_provider` | string | | `mike` to show a version menu. See [Navigation](navigation.md#versions). |
 | `versions` | list | | Versions kept in folders of the site, the latest first: `title` and `path`. See [Navigation](navigation.md#versions-in-folders). |
 | `bilingual_view` | boolean | `true` | On a multi-language site, offer a side-by-side view of a page and its translation. See [Languages](i18n.md#bilingual-view). |
+| `language_suggest` | boolean | `true` | On a multi-language site, offer a reader the page in the language their browser prefers. See [Languages](i18n.md#language-suggestion). |
+| `noindex` | boolean | `false` | Ask search engines to leave every page out, for a preview or an internal site. See [Search engines](#search-engines). |
 | `comments` | mapping | | Giscus comments under docs pages and blog posts. See [Comments](../run/comments.md). |
-| `share` | list | `[]` | Share links under blog posts: `x`, `bluesky`, `mastodon`, `linkedin`, `hackernews`, `reddit`, `copy` and more. See [Blog](../pages/blog.md#share-links). |
+| `share` | list | `[]` | Share buttons under blog posts: `x`, `bluesky`, `mastodon`, `linkedin`, `hackernews`, `reddit`, `wechat` (a QR code), `copy` and more. See [Blog](../pages/blog.md#share-links). |
 | `feedback` | boolean or mapping | | A "Was this page helpful?" widget. Material's `extra.analytics.feedback` works too. See [Analytics and feedback](../run/analytics.md). |
 | `repo_icon` | string | | Override the repository icon, e.g. `brand-gitlab`. Detected from `repo_url` by default. |
 | `repo_stars` | boolean | `false` | Show the star count of a GitHub `repo_url` beside its icon. It is read from the GitHub API when the site is built (with `GITHUB_TOKEN` when set); if GitHub can't be reached, the plain icon is shown. |
@@ -82,9 +84,21 @@ Front matter on a page can change its layout:
 | `share` | A list of share links for the page, `true` for the site's `share` list on a page that is not a post, or `false` for none. |
 | `template` | `landing.html`, `blog.html` or `releases.html`. See [Pages](../pages/landing.md). |
 | `description` | Used for the `<meta name="description">`, link previews, cards and the blog index. |
+| `noindex` | `true` asks search engines to leave the page out; `false` keeps it in when the theme option is on. |
+| `language_suggest` | `false` turns off the [language suggestion](i18n.md#language-suggestion) on the page. |
 | `subtitle` | A line under the page title, such as "First answer free · in writing". Inline Markdown works. |
 | `style` | The [style preset](styles.md) of this page, such as `paper` for an essay on a docs site. |
 {.fields}
+
+## Search engines
+
+Every page tells search engines and AI crawlers what it is, without any setup beyond `site_url`:
+
+- A `<script type="application/ld+json">` block: the site, the page (`TechArticle`, or `BlogPosting` with its date and authors) and its breadcrumb trail.
+- `<link rel="canonical">`, Open Graph and Twitter tags, `hreflang` on a multi-language site, `sitemap.xml` and [`robots.txt`](plugin.md).
+- On an old version under [`versions`](navigation.md#versions-in-folders), the canonical address is the same page of the latest version, and the old pages are left out of `sitemap.xml`, so search results lead to the current docs.
+
+To keep a page out of search results, set `noindex: true` in its front matter. Sumi adds `<meta name="robots" content="noindex, follow">` and leaves it out of `sitemap.xml`; its links are still followed. `theme.noindex: true` does this for the whole site, and a page can opt back in with `noindex: false`.
 
 ## Header links and button
 

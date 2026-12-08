@@ -1,18 +1,25 @@
-{#- Share links under a post: see the plugin's _share(). Plain links to each
-    site's own share page: nothing of theirs loads until a reader clicks. -#}
+{#- Share buttons under a post: see the plugin's _share(). Plain links to each
+    site's own share page: nothing of theirs loads until a reader clicks. The
+    QR code (qr, wechat) is drawn when the site is built and opens without
+    JavaScript. -#}
 {%- if sumi.share %}
 <nav class="sumi-share" aria-label="{{ t('share') }}" data-pagefind-ignore>
-  <span class="sumi-share-label">{{ icon('share-2') }}{{ t('share') }}</span>
+  <span class="sumi-share-label">{{ t('share') }}</span>
   <ul class="sumi-share-list">
     {%- for s in sumi.share %}
-    {%- if s.id == 'copy' %}
-    <li><button type="button" class="sumi-share-link" data-sumi-share-copy="{{ s.href | e }}">{{ s.name }}</button></li>
+    {%- if s.qr %}
+    <li><details class="sumi-share-qr">
+      <summary class="sumi-share-btn" aria-label="{{ s.name }}" title="{{ s.name }}" data-share="{{ s.id }}">{{ icon(s.icon) }}</summary>
+      <div class="sumi-share-qr-card" role="group" aria-label="{{ s.name }}">{{ s.qr }}<span>{{ s.hint }}</span></div>
+    </details></li>
+    {%- elif s.id == 'copy' %}
+    <li><button type="button" class="sumi-share-btn" aria-label="{{ s.name }}" title="{{ s.name }}" data-sumi-share-copy="{{ s.href | e }}">{{ icon(s.icon) }}</button></li>
     {%- elif s.id == 'native' %}
-    <li hidden><button type="button" class="sumi-share-link" data-sumi-share-native="{{ s.href | e }}" data-title="{{ s.title | e }}">{{ s.name }}</button></li>
+    <li hidden><button type="button" class="sumi-share-btn" aria-label="{{ s.name }}" title="{{ s.name }}" data-sumi-share-native="{{ s.href | e }}" data-title="{{ s.title | e }}">{{ icon(s.icon) }}</button></li>
     {%- elif s.id == 'email' %}
-    <li><a class="sumi-share-link" href="{{ s.href | e }}" data-share="email">{{ s.name }}</a></li>
+    <li><a class="sumi-share-btn" href="{{ s.href | e }}" aria-label="{{ s.name }}" title="{{ s.name }}" data-share="email">{{ icon(s.icon) }}</a></li>
     {%- else %}
-    <li><a class="sumi-share-link" href="{{ s.href | e }}" target="_blank" rel="noopener" data-share="{{ s.id }}">{{ s.name }}</a></li>
+    <li><a class="sumi-share-btn" href="{{ s.href | e }}" target="_blank" rel="noopener" aria-label="{{ s.name }}" title="{{ s.name }}" data-share="{{ s.id }}">{{ icon(s.icon) }}</a></li>
     {%- endif %}
     {%- endfor %}
   </ul>

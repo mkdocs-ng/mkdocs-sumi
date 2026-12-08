@@ -65,6 +65,8 @@ theme:
     - {title: "1.0", path: v1.0/}
 ```
 
+旧版本的页面会把最新版本的同一页作为 canonical 地址，也不会进 `sitemap.xml`，搜索引擎会把读者带到当前文档。用 mike 时，它自己的 `canonical_version` 设置有同样的效果。
+
 ## 语言 {#languages}
 
 在多语言站点上，页眉会显示语言菜单，命令面板也会为每种语言加一条“切换语言：……”命令。使用 MkDocs NG 1.11 或更高版本时，把各语言列在 `languages` 下，菜单就会把每个页面链接到其他语言中的同一页面；见[语言](i18n.md#multilingual-sites)。

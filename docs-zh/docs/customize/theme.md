@@ -37,8 +37,10 @@ theme:
 | `version_provider` | string | | 设为 `mike` 显示版本菜单。见[导航](navigation.md#versions)。 |
 | `versions` | list | | 放在站点文件夹里的各个版本，最新的在前：`title` 和 `path`。见[导航](navigation.md#versions-in-folders)。 |
 | `bilingual_view` | boolean | `true` | 多语言站点上，提供页面与译文并排阅读的双语对照视图。见[语言](i18n.md#bilingual-view)。 |
+| `language_suggest` | boolean | `true` | 多语言站点上，向读者推荐其浏览器首选语言的译文。见[语言](i18n.md#language-suggestion)。 |
+| `noindex` | boolean | `false` | 让搜索引擎不收录所有页面，适合预览站或内部站点。见[搜索引擎](#search-engines)。 |
 | `comments` | mapping | | 文档页和博客文章下方的 Giscus 评论。见[评论](../run/comments.md)。 |
-| `share` | list | `[]` | 博客文章下方的分享链接：`x`、`bluesky`、`mastodon`、`linkedin`、`hackernews`、`reddit`、`copy` 等。见[博客](../pages/blog.md#share-links)。 |
+| `share` | list | `[]` | 博客文章下方的分享按钮：`x`、`bluesky`、`mastodon`、`linkedin`、`hackernews`、`reddit`、`wechat`（二维码）、`copy` 等。见[博客](../pages/blog.md#share-links)。 |
 | `feedback` | boolean 或 mapping | | “这页内容对你有帮助吗？”反馈组件。Material 的 `extra.analytics.feedback` 同样有效。见[访问统计与反馈](../run/analytics.md)。 |
 | `repo_icon` | string | | 覆盖仓库图标，例如 `brand-gitlab`。默认根据 `repo_url` 识别。 |
 | `repo_stars` | boolean | `false` | 在 GitHub `repo_url` 的图标旁显示 star 数。构建站点时从 GitHub API 读取（设置了 `GITHUB_TOKEN` 时会使用它）；连不上 GitHub 时只显示图标。 |
@@ -82,9 +84,21 @@ theme:
 | `share` | 本页的分享链接列表；不是博客文章的页面写 `true` 用站点的 `share` 列表；`false` 不显示。 |
 | `template` | `landing.html`、`blog.html` 或 `releases.html`。见[页面类型](../pages/landing.md)。 |
 | `description` | 用于 `<meta name="description">`、链接预览、卡片和博客首页。 |
+| `noindex` | `true` 让搜索引擎不收录本页；主题选项打开时，`false` 让本页仍被收录。 |
+| `language_suggest` | `false` 关闭本页的[语言推荐](i18n.md#language-suggestion)。 |
 | `subtitle` | 页面标题下方的一行副标题，例如“首次答复免费 · 书面答复”。支持行内 Markdown。 |
 | `style` | 本页的[风格预设](styles.md)，比如在文档站里给一篇长文用 `paper`。 |
 {.fields}
+
+## 搜索引擎 {#search-engines}
+
+每个页面都会告诉搜索引擎和 AI 爬虫它是什么，除了 `site_url` 不需要任何设置：
+
+- 一段 `<script type="application/ld+json">`：站点、页面本身（`TechArticle`；博客文章是 `BlogPosting`，带日期和作者）和面包屑路径。
+- `<link rel="canonical">`、Open Graph 和 Twitter 标签、多语言站点的 `hreflang`、`sitemap.xml` 和 [`robots.txt`](plugin.md)。
+- [`versions`](navigation.md#versions-in-folders) 里的旧版本页面，canonical 地址指向最新版本的同一页，旧页面也不进 `sitemap.xml`，搜索结果会把读者带到当前文档。
+
+不想让某个页面出现在搜索结果里，在它的 front matter 写 `noindex: true`。Sumi 会加上 `<meta name="robots" content="noindex, follow">`，并把它从 `sitemap.xml` 里去掉；页面上的链接仍会被跟踪。`theme.noindex: true` 对整个站点生效，单个页面可以用 `noindex: false` 重新加入。
 
 ## 页眉链接与按钮 {#header-links-and-button}
 

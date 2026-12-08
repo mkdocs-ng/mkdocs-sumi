@@ -65,6 +65,8 @@ theme:
     - {title: "1.0", path: v1.0/}
 ```
 
+Pages of the older versions name the same page of the latest version as their canonical address and are left out of `sitemap.xml`, so search engines send readers to the current docs. With mike, its own `canonical_version` setting does the same.
+
 ## Languages
 
 On a site with several languages, the header shows a language menu, and the command palette gets a *Switch to …* command for each language. With MkDocs NG 1.11 or later, list the languages under `languages` and the menu links each page to the same page in the other languages; see [Languages](i18n.md#multilingual-sites).

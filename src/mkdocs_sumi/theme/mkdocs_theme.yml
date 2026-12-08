@@ -42,10 +42,17 @@ credit: true
 keyboard: true
 # On a multi-language site, show a translated page side by side with this one.
 bilingual_view: true
+# On a multi-language site, offer a reader the page in the language their browser prefers,
+# when it has been translated: a bar under the header, never a redirect.
+language_suggest: true
 # Versions: "mike" reads the versions.json written by mike.
 version_provider: null
-# Share links under blog posts, in this order: any of x, bluesky, mastodon, threads, linkedin,
-# facebook, reddit, hackernews, telegram, whatsapp, weibo, email, copy, native. Needs site_url.
+# Ask search engines to leave every page out (for a preview or an internal site). A page can
+# set `noindex: true` (or `false`) in its front matter. Pages left out are not in sitemap.xml.
+noindex: false
+# Share buttons under blog posts, in this order: any of x, bluesky, mastodon, threads, linkedin,
+# facebook, reddit, hackernews, telegram, whatsapp, weibo, wechat, qr, email, copy, native.
+# wechat and qr show a QR code of the page. Needs site_url.
 share: []
 # Hide parts of the page shell: any of toc, sidebar, breadcrumbs, pager, actions, footer, share.
 hide: []

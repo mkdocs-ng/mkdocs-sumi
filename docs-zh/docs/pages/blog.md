@@ -98,12 +98,12 @@ plugins:
 
 ## 分享链接 {#share-links}
 
-列出读者可以把文章分享到哪里，Sumi 就在每篇文章下面放一行分享链接，顺序和你写的一样：
+列出读者可以把文章分享到哪里，Sumi 就在每篇文章下面放一排圆形图标按钮，顺序和你写的一样：
 
 ```yaml title="mkdocs.yml"
 theme:
   name: sumi
-  share: [x, bluesky, mastodon, linkedin, hackernews, reddit, copy]
+  share: [x, bluesky, mastodon, linkedin, hackernews, reddit, wechat, copy]
 ```
 
 | 名称 | 打开 |
@@ -120,11 +120,13 @@ theme:
 | `whatsapp` | 一条 WhatsApp 消息。 |
 | `weibo` | 微博的分享页。 |
 | `email` | 一封新邮件，标题作主题。 |
-| `copy` | 复制本页地址：分享到微信、Slack、Discord 就靠它。 |
+| `wechat` | 本页的二维码，读者用微信扫一扫，就能在手机上阅读或转发。 |
+| `qr` | 同样的二维码，用普通二维码图标，方便在手机上打开本页。 |
+| `copy` | 复制本页地址，用于 Slack、Discord 或其他地方。 |
 | `native` | 手机或浏览器自带的分享面板。只在浏览器支持时显示。 |
 {.fields}
 
-这些都是指向各网站分享页的普通链接：读者点击之前，不会加载这些网站的任何东西。链接要用页面的完整地址，所以需要设置 `site_url`。
+这些都是指向各网站分享页的普通链接：读者点击之前，不会加载这些网站的任何东西。每个按钮在鼠标悬停时和读屏软件里都会显示名称。二维码在构建时生成，不需要 JavaScript 就能在按钮上方弹出；深色模式下也保持白底黑码，手机能正常识别。链接和二维码都要用页面的完整地址，所以需要设置 `site_url`。
 
 在文章的 front matter 里写 `share: false` 可以去掉这篇的分享链接，写一个列表可以换成别的。其他页面写 `share: true` 或一个列表也会显示。
 

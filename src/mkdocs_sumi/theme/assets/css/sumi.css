@@ -630,6 +630,7 @@ html[data-width="full"]:not([data-layout="landing"]) { --sumi-shell-w: 100%; --s
 .sumi-callout-title .sumi-icon { width: 17px; height: 17px; }
 .sumi-callout-body > :last-child, .sumi-prose .admonition > :last-child, .sumi-prose details:where(:not(.sumi-filetree *, .sumi-faq *, .sumi-toc-inline)) > :last-child { margin-bottom: 0; }
 .sumi-callout-body > :first-child { margin-top: 0; }
+.sumi-callout-body > :is(ol, ul):last-child > li:last-child > :last-child { margin-bottom: 0; }
 .sumi-callout pre, .sumi-prose .admonition pre { background: var(--sumi-bg-elev); }
 details.sumi-callout > summary, .sumi-prose details:where(:not(.sumi-filetree *, .sumi-faq *, .sumi-toc-inline)) > summary { margin: -12px -16px; padding: 12px 16px; cursor: pointer; list-style: none; }
 details.sumi-callout > summary::-webkit-details-marker, .sumi-prose details:where(:not(.sumi-filetree *, .sumi-faq *, .sumi-toc-inline)) > summary::-webkit-details-marker { display: none; }
@@ -1110,16 +1111,55 @@ dialog { color: inherit; }
   transition: opacity .18s, transform .18s var(--sumi-ease);
 }
 .sumi-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+.sumi-to-top {
+  position: fixed; inset-inline-end: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 40;
+  display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--sumi-line-2); border-radius: 999px;
+  background: color-mix(in srgb, var(--sumi-bg-elev) 88%, transparent); color: var(--sumi-fg-2); box-shadow: var(--sumi-shadow-md);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer;
+  opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s var(--sumi-ease), color .15s;
+}
+.sumi-to-top.is-on { opacity: 1; transform: none; }
+.sumi-to-top:hover { color: var(--sumi-accent); }
+.sumi-to-top:focus-visible { outline: 2px solid var(--sumi-accent); outline-offset: 2px; }
+.sumi-to-top .sumi-icon { width: 18px; height: 18px; }
+.sumi-to-top[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .sumi-to-top { transition: none; } }
 
 /* Version banner */
 .sumi-version-banner { padding: 10px 20px; background: color-mix(in srgb, var(--c-warning) 13%, var(--sumi-bg)); border-bottom: 1px solid color-mix(in srgb, var(--c-warning) 30%, transparent); text-align: center; font-size: 14px; }
 .sumi-version-banner a { font-weight: 600; }
+/* Offer of a translation in the reader's language (theme.language_suggest). */
+.sumi-lang-suggest {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; position: relative;
+  padding: 9px 56px; border-bottom: 1px solid var(--sumi-line); font-size: 14px; color: var(--sumi-fg-2);
+  background: color-mix(in srgb, var(--sumi-accent) 6%, var(--sumi-bg));
+}
+.sumi-lang-suggest[hidden] { display: none; }
+.sumi-lang-suggest-text { display: inline-flex; align-items: center; gap: 8px; }
+.sumi-lang-suggest-text .sumi-icon { width: 16px; height: 16px; color: var(--sumi-accent); flex: none; }
+.sumi-lang-suggest-go { display: inline-flex; align-items: center; gap: 4px; color: var(--sumi-accent-ink); font-weight: 600; text-decoration: none; }
+.sumi-lang-suggest-go:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sumi-lang-suggest-go .sumi-icon { width: 15px; height: 15px; transition: translate .15s; }
+.sumi-lang-suggest-go:hover .sumi-icon { translate: 2px 0; }
+[dir="rtl"] .sumi-lang-suggest-go .sumi-icon { scale: -1 1; }
+.sumi-lang-suggest-close { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; width: 30px; height: 30px; }
+@media (max-width: 640px) { .sumi-lang-suggest { justify-content: flex-start; padding-inline: 16px 48px; font-size: 13.5px; } }
 
 /* ── 404 ────────────────────────────────────────────────────────────────── */
 .sumi-404 { display: grid; place-items: center; min-height: 60vh; text-align: center; }
 .sumi-404-code { font-size: 96px; font-weight: 750; letter-spacing: -0.05em; line-height: 1; color: var(--sumi-accent); }
 .sumi-404 h1 { margin: 16px 0 8px; font-size: 26px; }
 .sumi-404 p { color: var(--sumi-fg-2); }
+.sumi-404-guess { width: min(440px, 100%); margin: 28px auto 0; text-align: start; }
+.sumi-404-guess h2 { margin: 0 0 10px; color: var(--sumi-fg-3); font-size: 13px; font-weight: 600; letter-spacing: .02em; text-align: center; }
+.sumi-404-guess ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sumi-404-guess a {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 14px;
+  border: 1px solid var(--sumi-line); border-radius: var(--sumi-radius); background: var(--sumi-bg-elev); color: var(--sumi-fg);
+  font-weight: 600; text-decoration: none; transition: border-color .15s, transform .15s;
+}
+.sumi-404-guess a:hover { border-color: color-mix(in srgb, var(--sumi-accent) 45%, transparent); transform: translateY(-1px); }
+.sumi-404-guess small { overflow: hidden; color: var(--sumi-fg-3); font-family: var(--sumi-font-mono); font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: 1240px) {
@@ -1196,7 +1236,7 @@ dialog { color: inherit; }
   }
   body { font-size: 11pt; display: block; }
   .sumi-header, .sumi-sidebar, .sumi-rail, .sumi-footer, .sumi-actions, .sumi-toc-inline, .sumi-pager, .sumi-copy, .sumi-code-lang,
-  .sumi-announce, .sumi-version-banner, .sumi-skip, .sumi-tablist, .headerlink, .sumi-meta-row .sumi-edit, dialog, .sumi-toast { display: none !important; }
+  .sumi-announce, .sumi-version-banner, .sumi-lang-suggest, .sumi-skip, .sumi-tablist, .headerlink, .sumi-meta-row .sumi-edit, dialog, .sumi-toast, .sumi-to-top { display: none !important; }
   .sumi-shell { display: block; max-width: none; padding: 0; }
   .sumi-main { padding: 0; }
   .sumi-article { max-width: none; }
@@ -1520,17 +1560,39 @@ a.sumi-tag--static { cursor: pointer; }
 .sumi-author-initial { display: grid; place-items: center; background: var(--sumi-bg-soft); color: var(--sumi-fg-2); font-weight: 700; }
 .sumi-author-name { color: var(--sumi-fg); font-weight: 600; }
 .sumi-author-desc { color: var(--sumi-fg-3); font-size: 13.5px; }
-/* Share links under a post (theme.share): one line of text links. */
-.sumi-share { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 32px; font-size: 14px; }
+/* Share buttons under a post (theme.share): a row of round icon buttons. */
+.sumi-share { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 32px; }
 .sumi-post-authors + .sumi-share { margin-top: 20px; }
-.sumi-share-label { display: inline-flex; align-items: center; gap: 6px; color: var(--sumi-fg-3); }
-.sumi-share-label .sumi-icon { width: 14px; height: 14px; }
-.sumi-share-list { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
-.sumi-share-list li { margin: 0; }
+.sumi-share-label { color: var(--sumi-fg-3); font-size: 13.5px; font-weight: 500; }
+.sumi-share-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sumi-share-list li { position: relative; margin: 0; }
 .sumi-share-list li[hidden] { display: none; }
-.sumi-share-link { padding: 0; border: 0; background: none; color: var(--sumi-fg-2); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
-.sumi-share-link:hover { color: var(--sumi-accent); }
-.sumi-share-link:focus-visible { outline: 2px solid var(--sumi-accent); outline-offset: 2px; border-radius: 2px; }
+.sumi-share-btn {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--sumi-line);
+  border-radius: 999px; background: var(--sumi-bg-elev); color: var(--sumi-fg-2); cursor: pointer; list-style: none;
+  transition: color .15s, border-color .15s, background .15s, transform .15s;
+}
+.sumi-share-btn::-webkit-details-marker { display: none; }
+.sumi-share-btn .sumi-icon { width: 16px; height: 16px; }
+.sumi-share-btn:hover, .sumi-share-qr[open] > .sumi-share-btn { border-color: var(--sumi-line-2); color: var(--sumi-accent); transform: translateY(-1px); }
+.sumi-share-btn:focus-visible { outline: 2px solid var(--sumi-accent); outline-offset: 2px; }
+/* The QR code opens above its button, on white so phones read it in dark mode too. */
+.sumi-share-qr-card {
+  position: absolute; z-index: 20; inset-block-end: calc(100% + 10px); inset-inline-start: 50%; translate: -50% 0;
+  display: grid; justify-items: center; gap: 8px; width: 196px; padding: 16px 16px 12px; border: 1px solid var(--sumi-line);
+  border-radius: var(--sumi-radius); background: #fff; color: #4a4741; box-shadow: var(--sumi-shadow-md);
+  font-size: 12.5px; line-height: 1.4; text-align: center;
+}
+[dir="rtl"] .sumi-share-qr-card { translate: 50% 0; }
+.sumi-qr { display: block; width: 156px; height: 156px; }
+/* On a phone the card centres over the whole row, so it never leaves the screen. */
+@media (max-width: 640px) {
+  .sumi-share-list { position: relative; }
+  .sumi-share-list li { position: static; }
+  .sumi-share-list .sumi-share-qr-card { inset-inline-start: 50%; translate: -50% 0; }
+  [dir="rtl"] .sumi-share-list .sumi-share-qr-card { translate: 50% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sumi-share-btn { transition: none; } .sumi-share-btn:hover { transform: none; } }
 @media print { .sumi-share { display: none; } }
 
 /* ── Releases ───────────────────────────────────────────────────────────── */
@@ -1655,7 +1717,7 @@ a.sumi-sidebar-title.is-current { color: var(--sumi-accent-ink); }
 }
 /* A page inside the bilingual view: its content only. */
 .sumi-pane { --sumi-header-h: 0px; }
-.sumi-pane :is(.sumi-skip, .sumi-announce, .sumi-header, .sumi-version-banner, .sumi-sidebar, .sumi-scrim, .sumi-rail,
+.sumi-pane :is(.sumi-skip, .sumi-announce, .sumi-header, .sumi-version-banner, .sumi-lang-suggest, .sumi-sidebar, .sumi-scrim, .sumi-rail,
   .sumi-article-top, .sumi-toc-inline, .sumi-article-footer, .sumi-footer, .sumi-comments, .sumi-feedback, .sumi-share) { display: none !important; }
 .sumi-pane .sumi-shell { display: block; max-width: none; padding: 28px clamp(16px, 4vw, 40px) 50vh; }
 .sumi-pane .sumi-main, .sumi-pane .sumi-article { max-width: var(--sumi-content-w); margin: 0 auto; padding: 0; }

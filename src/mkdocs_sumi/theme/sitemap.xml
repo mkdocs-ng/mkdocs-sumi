@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+{#- MkDocs' own sitemap, less the pages search engines should leave out: `noindex`
+    (front matter or `theme.noindex`) and old versions under `theme.versions`. -#}
+{%- set old_versions = [] -%}
+{%- set versions = config.theme.get('versions') -%}
+{%- if versions is iterable and versions is not string -%}
+{%- for v in versions[1:] if v.path %}{% set _ = old_versions.append(v.path) %}{% endfor -%}
+{%- endif -%}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{%- for file in pages -%}
+    {%- set own = file.page.meta.noindex if file.page.meta else none %}
+    {%- set ns = namespace(skip=own if own is sameas true or own is sameas false else config.theme.get('noindex') is sameas true) %}
+    {%- for p in old_versions if file.page.url.startswith(p) %}{% set ns.skip = true %}{% endfor %}
+    {% if not ns.skip and not file.page.is_link and (file.page.abs_url or file.page.canonical_url) %}
+    <url>
+         <loc>{% if file.page.canonical_url %}{{ file.page.canonical_url|e }}{% else %}{{ file.page.abs_url|e }}{% endif %}</loc>
+         {% if file.page.update_date %}<lastmod>{{file.page.update_date}}</lastmod>{% endif %}
+    </url>
+    {%- endif -%}
+{% endfor %}
+</urlset>
