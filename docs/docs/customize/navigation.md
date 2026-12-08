@@ -84,6 +84,35 @@ extra:
       lang: zh
 ```
 
+## Page status
+
+Give a page a `status` in its front matter, and a small label marks it in the sidebar and above its title, so readers see at a glance what is new and what is on its way out.
+
+```yaml
+---
+status: new
+---
+```
+
+| Status | Label |
+| --- | --- |
+| `new` | New |
+| `updated` | Updated |
+| `beta` | Beta |
+| `experimental` | Experimental |
+| `deprecated` | Deprecated |
+
+The labels follow the interface language. Any other name is shown as written, or with the title you give it under `extra.status`, the same key Material uses:
+
+```yaml title="mkdocs.yml"
+extra:
+  status:
+    new: Recently added      # shown when the reader points at the label
+    preview: Preview         # a status of your own
+```
+
+On a section's `index.md`, the label sits beside the section heading in the sidebar. A Material site's `status:` front matter keeps working when it moves to Sumi.
+
 ## Edit links
 
 With `repo_url` and `edit_uri`, each page shows **Edit this page** at the bottom and in the page menu.

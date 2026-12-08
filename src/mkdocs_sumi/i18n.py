@@ -836,6 +836,25 @@ for _lang, _more in {
            'not_found_guess': 'คุณอาจกำลังมองหา'},
 }.items():
     STRINGS[_lang].update(_more)
+# Page status labels (`status:` in front matter).
+for _lang, _st in {
+    'en': ('New', 'Updated', 'Beta', 'Experimental', 'Deprecated'),
+    'zh': ('新', '已更新', '测试版', '实验性', '已弃用'),
+    'zh_TW': ('新', '已更新', '測試版', '實驗性', '已棄用'),
+    'ja': ('新規', '更新', 'ベータ', '試験的', '非推奨'),
+    'ko': ('새 기능', '업데이트', '베타', '실험적', '지원 중단'),
+    'de': ('Neu', 'Aktualisiert', 'Beta', 'Experimentell', 'Veraltet'),
+    'fr': ('Nouveau', 'Mis à jour', 'Bêta', 'Expérimental', 'Obsolète'),
+    'es': ('Nuevo', 'Actualizado', 'Beta', 'Experimental', 'Obsoleto'),
+    'pt_BR': ('Novo', 'Atualizado', 'Beta', 'Experimental', 'Obsoleto'),
+    'ru': ('Новое', 'Обновлено', 'Бета', 'Экспериментально', 'Устарело'),
+    'it': ('Nuovo', 'Aggiornato', 'Beta', 'Sperimentale', 'Deprecato'),
+    'ar': ('جديد', 'محدَّث', 'تجريبي', 'اختباري', 'مهمل'),
+    'he': ('חדש', 'עודכן', 'בטא', 'ניסיוני', 'הוצא משימוש'),
+    'pl': ('Nowe', 'Zaktualizowane', 'Beta', 'Eksperymentalne', 'Przestarzałe'),
+    'th': ('ใหม่', 'อัปเดตแล้ว', 'เบต้า', 'ทดลอง', 'เลิกใช้แล้ว'),
+}.items():
+    STRINGS[_lang].update(zip(('status_new', 'status_updated', 'status_beta', 'status_experimental', 'status_deprecated'), _st))
 STRINGS['pt'] = STRINGS['pt_BR']
 
 # Languages written right to left: the page gets `dir="rtl"`.

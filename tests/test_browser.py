@@ -659,3 +659,88 @@ def test_404_page_guesses_the_page(base_url, page):
         page.wait_for_url(root + 'docs/write/callouts/**')
     finally:
         server.shutdown()
+
+
+def test_links_are_prefetched_on_hover(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'docs/write/', wait_until='networkidle')
+    assert page.evaluate("HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')")
+    assert page.locator('script[type="speculationrules"]').count() == 1
+
+
+def test_prefetch_fallback_without_speculation_rules(base_url, browser):
+    url, _ = base_url
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900})
+    ctx.add_init_script("HTMLScriptElement.supports = function () { return false; };")
+    pg = ctx.new_page()
+    try:
+        pg.goto(url + 'docs/write/', wait_until='networkidle')
+        link = pg.locator('.sumi-nav a[href$="callouts/"]').first
+        link.hover()
+        pg.wait_for_timeout(300)
+        hrefs = pg.eval_on_selector_all('link[rel="prefetch"]', 'ls => ls.map(l => l.href)')
+        assert any(h.endswith('/docs/write/callouts/') for h in hrefs), hrefs
+        link.hover()
+        pg.mouse.move(0, 0)
+        link.hover()
+        pg.wait_for_timeout(300)
+        assert len(pg.eval_on_selector_all('link[rel="prefetch"]', 'ls => ls.map(l => l.href)')) == len(hrefs)
+    finally:
+        ctx.close()
+
+
+def test_abbreviation_card_on_hover_focus_and_tap(base_url, browser):
+    url, _ = base_url
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900})
+    pg = ctx.new_page()
+    try:
+        pg.goto(url + 'docs/write/glossary/', wait_until='networkidle')
+        tip = pg.locator('.sumi-tip')
+        term = pg.locator('.sumi-prose p abbr', has_text='CI').first
+        term.hover()
+        sync_api.expect(tip).to_have_class(re.compile('is-open'))
+        sync_api.expect(tip).to_contain_text('Continuous integration')
+        # The browser's own tooltip is held back while the card shows.
+        assert term.get_attribute('title') is None
+        pg.mouse.move(0, 0)
+        sync_api.expect(tip).not_to_have_class(re.compile('is-open'))
+        assert term.get_attribute('title')
+        term.focus()
+        sync_api.expect(tip).to_have_class(re.compile('is-open'))
+        assert term.get_attribute('aria-describedby') == 'sumi-tip'
+        pg.keyboard.press('Escape')
+        sync_api.expect(tip).not_to_have_class(re.compile('is-open'))
+    finally:
+        ctx.close()
+    phone = browser.new_context(viewport={'width': 390, 'height': 800}, is_mobile=True, has_touch=True)
+    pg = phone.new_page()
+    try:
+        pg.goto(url + 'docs/write/glossary/', wait_until='networkidle')
+        pg.locator('.sumi-prose p abbr', has_text='CI').first.tap()
+        sync_api.expect(pg.locator('.sumi-tip')).to_have_class(re.compile('is-open'))
+        pg.locator('.sumi-prose h1').tap()
+        sync_api.expect(pg.locator('.sumi-tip')).not_to_have_class(re.compile('is-open'))
+    finally:
+        phone.close()
+
+
+def test_focused_lines_dim_the_rest(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'docs/write/code/', wait_until='networkidle')
+    block = page.locator('.sumi-lines--focus').first
+    other = block.locator('.line:not(.is-focus)').first
+    assert float(other.evaluate('e => getComputedStyle(e).opacity')) < 0.6
+    assert block.locator('.line.is-focus').count() == 1
+    assert '[!code' not in block.inner_text()
+    block.hover()
+    page.wait_for_timeout(400)
+    assert float(other.evaluate('e => getComputedStyle(e).opacity')) == 1
+
+
+def test_page_status_in_the_sidebar(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'docs/write/code/', wait_until='networkidle')
+    sync_api.expect(page.locator('.sumi-sidebar .sumi-nav a[href$="glossary/"] .sumi-status--new')).to_have_text('New')
+    assert page.locator('.sumi-page-status').count() == 0
+    page.goto(url + 'docs/write/glossary/', wait_until='networkidle')
+    sync_api.expect(page.locator('.sumi-page-status .sumi-status--new')).to_be_visible()

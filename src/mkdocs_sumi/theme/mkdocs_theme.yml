@@ -40,6 +40,10 @@ footer_links: []
 credit: true
 # Keyboard shortcuts (search, prev/next, theme...).
 keyboard: true
+# Fetch a page as soon as the reader points at its link, so it opens at once.
+prefetch: true
+# Cross-fade from one page to the next (browsers with cross-document view transitions).
+view_transitions: true
 # On a multi-language site, show a translated page side by side with this one.
 bilingual_view: true
 # On a multi-language site, offer a reader the page in the language their browser prefers,

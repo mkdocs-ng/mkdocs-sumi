@@ -17,7 +17,7 @@
       {%- if has_index %}
       {#- The section's link sits outside <summary>: a link inside the toggle
           is a control inside a control, which screen readers can't use. -#}
-      <a class="sumi-nav-head{% if first.active %} is-current{% endif %}" href="{{ first.url | url }}"{% if first.active %} aria-current="page"{% endif %}>{{ item.title }}</a>
+      <a class="sumi-nav-head{% if first.active %} is-current{% endif %}" href="{{ first.url | url }}"{% if first.active %} aria-current="page"{% endif %}>{{ item.title }}{{ status_pill(first.meta) }}</a>
       {%- endif %}
       <details{% if item.active or depth == 1 %} open{% endif %}>
         {%- if has_index %}
@@ -31,10 +31,23 @@
   {%- elif item.is_link %}
     <li class="sumi-nav-link"><a href="{{ item.url | url }}"{% if item.url.startswith('http') %} rel="noopener" target="_blank"{% endif %}>{{ item.title }}{% if item.url.startswith('http') %}{{ icon('arrow-up-right', 'sumi-ext') }}{% endif %}</a></li>
   {%- else %}
-    <li class="sumi-nav-page"><a href="{{ item.url | url }}"{% if item.active %} aria-current="page" class="is-current"{% endif %}>{{ item.title }}</a></li>
+    <li class="sumi-nav-page"><a href="{{ item.url | url }}"{% if item.active %} aria-current="page" class="is-current"{% endif %}>{{ item.title }}{{ status_pill(item.meta) }}</a></li>
   {%- endif %}
   {%- endfor %}
 </ul>
+{%- endmacro -%}
+
+{%- macro status_pill(meta) -%}
+  {#- `status:` in a page's front matter: new, updated, beta, experimental, deprecated, or a
+      name of the site's own. Material's `extra.status` (name: description) gives the description. -#}
+  {%- set st = meta.status if meta and meta.status is string and meta.status else None -%}
+  {%- if st -%}
+  {%- set custom = config.extra.status if config.extra.status is mapping else {} -%}
+  {%- set key = 'status_' ~ st -%}
+  {%- set builtin = t(key) -%}
+  {%- set label = builtin if builtin != key else (custom[st] if st in custom else st | replace('-', ' ') | capitalize) -%}
+  <span class="sumi-status sumi-status--{{ st | e }}"{% if st in custom and custom[st] != label %} title="{{ custom[st] | e }}"{% endif %}>{{ label }}</span>
+  {%- endif -%}
 {%- endmacro -%}
 
 {%- macro first_url(item) -%}

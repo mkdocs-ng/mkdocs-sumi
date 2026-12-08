@@ -382,6 +382,41 @@
       });
     });
   }
+  /* ── Prefetch: open the next page at once ──────────────────────────── */
+  // Browsers with Speculation Rules use the rules in <head>. For the others,
+  // a page of this site is fetched once the pointer rests on its link for a
+  // moment, or a finger lands on it, unless the reader asked to save data.
+  var specOK = window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules');
+  var saveData = navigator.connection && navigator.connection.saveData;
+  if (S.prefetch && !specOK && !saveData && !root.classList.contains('sumi-pane')) {
+    var fetched = {}, hoverTimer = null;
+    var skipExt = /\.(zip|gz|tgz|xz|pdf|epub|whl|tar|dmg|exe|msi|apk|mp4|webm|mp3|png|jpe?g|gif|svg|webp|avif|json|xml|txt|md)$/i;
+    var prefetchable = function (a) {
+      if (!a || !a.href || a.target || a.hasAttribute('download') || a.hasAttribute('data-no-prefetch') || /\bnofollow\b/.test(a.rel)) return null;
+      var u;
+      try { u = new URL(a.href, location.href); } catch (e) { return null; }
+      if (u.origin !== location.origin || skipExt.test(u.pathname)) return null;
+      if (u.pathname === location.pathname && u.search === location.search) return null;
+      return u.origin + u.pathname + u.search;
+    };
+    var prefetch = function (href) {
+      if (!href || fetched[href]) return;
+      fetched[href] = true;
+      var l = doc.createElement('link');
+      l.rel = 'prefetch';
+      l.href = href;
+      doc.head.appendChild(l);
+    };
+    doc.addEventListener('mouseover', function (e) {
+      var href = prefetchable(e.target.closest && e.target.closest('a[href]'));
+      clearTimeout(hoverTimer);
+      if (href) hoverTimer = setTimeout(function () { prefetch(href); }, 65);
+    }, { passive: true });
+    doc.addEventListener('touchstart', function (e) {
+      prefetch(prefetchable(e.target.closest && e.target.closest('a[href]')));
+    }, { passive: true });
+  }
+
   /* ── 404: guess the page the reader was after ─────────────────────── */
   // Words of the missing address against each page's address and title, so
   // a renamed or misspelt page (/docs/write/callout/) still finds its way.
@@ -608,6 +643,68 @@
       });
     });
     zoom.addEventListener('click', function () { zoom.close(); });
+  }
+
+  /* ── Abbreviations: the meaning on hover, focus or tap ─────────────── */
+  var abbrs = $$('.sumi-prose abbr[title]');
+  if (abbrs.length) {
+    var tip = doc.createElement('div'), tipFor = null, tipTimer = 0, tipAt = 0, lastPointer = 'mouse';
+    tip.className = 'sumi-tip'; tip.id = 'sumi-tip'; tip.setAttribute('role', 'tooltip');
+    doc.body.appendChild(tip);
+    var meaning = function (a) { return a.getAttribute('title') || a.getAttribute('data-title') || ''; };
+    var showTip = function (a) {
+      clearTimeout(tipTimer);
+      if (tipFor && tipFor !== a) tipFor.removeAttribute('aria-describedby');
+      tipFor = a;
+      tip.textContent = '';
+      var term = tip.appendChild(doc.createElement('span'));
+      term.className = 'sumi-tip-term'; term.textContent = a.textContent;
+      tip.appendChild(doc.createTextNode(meaning(a)));
+      a.setAttribute('aria-describedby', 'sumi-tip');
+      tip.classList.add('is-open'); tipAt = Date.now();
+      // Above the word when there is room, else below; kept inside the window.
+      var r = a.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      var x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, root.clientWidth - w - 8));
+      var above = r.top > h + 70;
+      tip.classList.toggle('is-below', !above);
+      tip.style.left = (x + window.scrollX) + 'px';
+      tip.style.top = ((above ? r.top - h - 8 : r.bottom + 8) + window.scrollY) + 'px';
+    };
+    var hideTip = function (delay) {
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () {
+        tip.classList.remove('is-open');
+        if (tipFor) tipFor.removeAttribute('aria-describedby');
+        tipFor = null;
+      }, delay || 0);
+    };
+    abbrs.forEach(function (a) {
+      a.tabIndex = 0;
+      a.addEventListener('pointerenter', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        // The browser's own tooltip would show the same words a moment later.
+        a.setAttribute('data-title', meaning(a)); a.removeAttribute('title');
+        clearTimeout(tipTimer); tipTimer = setTimeout(function () { showTip(a); }, 90);
+      });
+      a.addEventListener('pointerleave', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        a.setAttribute('title', meaning(a));
+        hideTip(120);
+      });
+      a.addEventListener('focus', function () { showTip(a); });
+      a.addEventListener('blur', function () { hideTip(80); });
+      a.addEventListener('click', function () {
+        // A tap focuses the word first, which already opened the card.
+        if (lastPointer === 'mouse' || Date.now() - tipAt < 400) return;
+        if (tipFor === a && tip.classList.contains('is-open')) hideTip(); else showTip(a);
+      });
+    });
+    doc.addEventListener('pointerdown', function (e) {
+      lastPointer = e.pointerType || 'mouse';
+      if (tipFor && !e.target.closest('abbr')) hideTip();
+    }, true);
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && tipFor) hideTip(); });
+    window.addEventListener('resize', function () { if (tipFor) hideTip(); });
   }
 
   /* ── Video ─────────────────────────────────────────────────────────── */

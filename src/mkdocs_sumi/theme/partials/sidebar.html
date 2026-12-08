@@ -32,7 +32,7 @@
     {%- if tabs_on and active_top and active_top.is_section %}
     {%- set top_index = items[0] if items[0].is_page and items[0].file.name == 'index' else None %}
     {%- if top_index %}
-    <a class="sumi-sidebar-title{% if top_index.active %} is-current{% endif %}" href="{{ top_index.url | url }}"{% if top_index.active %} aria-current="page"{% endif %}>{{ active_top.title }}</a>
+    <a class="sumi-sidebar-title{% if top_index.active %} is-current{% endif %}" href="{{ top_index.url | url }}"{% if top_index.active %} aria-current="page"{% endif %}>{{ active_top.title }}{{ m.status_pill(top_index.meta) }}</a>
     {%- set items = items[1:] %}
     {%- else %}
     <div class="sumi-sidebar-title">{{ active_top.title }}</div>

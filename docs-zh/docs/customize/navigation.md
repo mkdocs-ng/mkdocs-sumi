@@ -84,6 +84,35 @@ extra:
       lang: zh
 ```
 
+## 页面状态 {#page-status}
+
+在页面的 front matter 里写上 `status`，侧栏里这个页面旁边和标题上方就会出现一个小标签，读者一眼就能看出哪些是新内容、哪些快要淘汰。
+
+```yaml
+---
+status: new
+---
+```
+
+| 状态 | 标签 |
+| --- | --- |
+| `new` | 新 |
+| `updated` | 已更新 |
+| `beta` | 测试版 |
+| `experimental` | 实验性 |
+| `deprecated` | 已弃用 |
+
+标签文字跟随界面语言。其他名字按原样显示，或者显示你在 `extra.status` 下给它起的标题，这和 Material 用的是同一个键：
+
+```yaml title="mkdocs.yml"
+extra:
+  status:
+    new: 最近新增          # 读者指向标签时显示
+    preview: 预览          # 你自己的状态
+```
+
+写在某个栏目的 `index.md` 上时，标签显示在侧栏的栏目标题旁边。Material 站点的 `status:` front matter 换到 Sumi 后照样有效。
+
 ## 编辑链接 {#edit-links}
 
 设置了 `repo_url` 和 `edit_uri` 后，每个页面底部和页面菜单中都会显示 **编辑此页**。

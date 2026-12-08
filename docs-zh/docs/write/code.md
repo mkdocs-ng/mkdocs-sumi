@@ -55,6 +55,50 @@ markdown_extensions:
       linenums: true
 ```
 
+## 新增、删除和重点行 {#added-removed-and-focused-lines}
+
+用 `ins`、`del`、`focus` 和 `mark` 标记代码行，写法和 `hl_lines` 一样：行号和范围，比如 `"2 4-5"`。新增的行是绿色底和 `+`，删除的行是红色底和 `−`。用了 `focus` 时，其他行会变淡，鼠标移到代码块上才恢复。
+
+````markdown
+```python title="app.py" del="3" ins="4"
+def total(items):
+    subtotal = sum(i.price for i in items)
+    return subtotal * 1.2
+    return round(subtotal * 1.2, 2)
+```
+````
+
+```python title="app.py" del="3" ins="4"
+def total(items):
+    subtotal = sum(i.price for i in items)
+    return subtotal * 1.2
+    return round(subtotal * 1.2, 2)
+```
+
+改代码时行号会跟着变，所以也可以直接在那一行末尾写注释来标记。Sumi 会把注释从代码里去掉，复制按钮复制的内容里也没有：
+
+````markdown
+```yaml title="mkdocs.yml"
+theme:
+  name: mkdocs # [!code --]
+  name: sumi # [!code ++]
+plugins:
+  - search
+  - sumi # [!code focus]
+```
+````
+
+```yaml title="mkdocs.yml"
+theme:
+  name: mkdocs # [!code --]
+  name: sumi # [!code ++]
+plugins:
+  - search
+  - sumi # [!code focus]
+```
+
+注释可以用 `//`、`#`、`--`、`;`、`<!-- -->` 或 `/* */`，里面写 `++`、`--`、`focus`、`highlight`、`warning` 或 `error`；`[!code focus:3]` 会从这一行起标记三行。这和 VitePress、Shiki 用的注释一样，同一份 Markdown 在那边也能用。
+
 ## 终端会话 {#shell-sessions}
 
 带提示符和输出的终端记录请用 `console`。这样复制按钮只会复制命令，不带 `$` 提示符，也不带输出。
@@ -84,7 +128,7 @@ INFO    -  Documentation built in 0.42 seconds
 
 | 项目 | 说明 |
 | --- | --- |
-| 输出 | `<div class="sumi-code">` 中的 Pygments HTML，设置 `title` 时带标题栏。 |
+| 输出 | `<div class="sumi-code">` 中的 Pygments HTML，设置 `title` 时带标题栏。标记过的行是 `<div class="sumi-lines">` 里的 `<span class="line is-ins">`（还有 `is-del`、`is-focus`、`is-mark`、`is-warning`、`is-error`）。 |
 | 没有 Sumi 时 | 普通的代码块。 |
 | JavaScript | 只有复制按钮需要。高亮在构建时完成。 |
 | 限制 | 支持的语言就是 Pygments 支持的语言。很长的行会横向滚动，不会自动换行。 |

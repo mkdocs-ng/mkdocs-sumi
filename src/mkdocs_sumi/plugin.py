@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from mkdocs.config.defaults import MkDocsConfig
 
 log = logging.getLogger('mkdocs.plugins.sumi')
+_GLOSSARY_RE = re.compile(r'^\*\[([^\]\n]+)\]:[ \t]*(.*?)[ \t]*$', re.M)
 _THEME_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), 'theme'))
 
 _CJK_RE = re.compile(r'[぀-ヿ㐀-䶿一-鿿가-힯]')
@@ -112,6 +113,7 @@ class SumiConfig(base.Config):
     assistant_links = c.ListOfItems(c.Choice(['chatgpt', 'claude']), default=[])
     git_dates = c.Type(bool, default=False)
     robots_txt = c.Type(bool, default=True)
+    glossary = c.Optional(c.Type(str))
     blog = c.SubConfig(_BlogConfig)
     print = c.SubConfig(_PrintConfig)
 
@@ -168,6 +170,8 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.git_dates: dict[str, datetime.datetime] = {}
         self.nav: Navigation | None = None
         self.files: Files | None = None
+        self._glossary_path: str | None = None
+        self._glossary_text = ''
         self.language = 'en'
         self.authors: dict[str, dict[str, str]] = {}
         self.blog_index: str | None = None
@@ -206,9 +210,12 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.language = str(self.config.language or material or config.theme.get('locale') or 'en')
         exts = config.markdown_extensions
         names = set(exts)
-        for name in ('attr_list', 'admonition', 'footnotes', 'def_list', 'md_in_html', 'tables', 'toc'):
+        for name in ('abbr', 'attr_list', 'admonition', 'footnotes', 'def_list', 'md_in_html', 'tables', 'toc'):
             if name not in names and f'markdown.extensions.{name}' not in names:
                 exts.append(name)
+        self._glossary_path, self._glossary_text = None, ''
+        if self.config.glossary:
+            self._load_glossary(config)
         highlighters = {'pymdownx.highlight', 'pymdownx.superfences', 'codehilite', 'markdown.extensions.codehilite'}
         if not names & highlighters:
             exts.append('codehilite')
@@ -256,8 +263,40 @@ class SumiPlugin(BasePlugin[SumiConfig]):
                 and file.src_uri.startswith(d + '/') and file.src_uri != f'{d}/index.md'
                 and not posixpath.basename(file.src_uri).startswith(('index.', 'README.')))
 
+    def _load_glossary(self, config: MkDocsConfig) -> None:
+        """`glossary:` names a Markdown file of abbreviations (`*[HTML]: Hyper Text Markup Language`)
+        that every page knows, so a term gets its explanation wherever it is written."""
+        base_dir = os.path.dirname(config.config_file_path or '') or os.getcwd()
+        path = os.path.normpath(os.path.join(base_dir, self.config.glossary))
+        try:
+            with open(path, encoding='utf-8-sig') as f:
+                text = f.read()
+        except OSError:
+            log.warning("Sumi: the glossary file '%s' could not be read.", self.config.glossary)
+            return
+        self._glossary_path = path
+        terms = dict(_GLOSSARY_RE.findall(text))
+        name = 'markdown.extensions.abbr' if 'markdown.extensions.abbr' in config.markdown_extensions else 'abbr'
+        from markdown.extensions.abbr import AbbrExtension
+
+        if 'glossary' in AbbrExtension().getConfigs():
+            opts = config.mdx_configs.setdefault(name, {})
+            opts['glossary'] = {**terms, **(opts.get('glossary') or {})}
+        else:  # Markdown before 3.7 has no `glossary` option: add the lines to each page instead.
+            self._glossary_text = '\n\n' + '\n'.join(f'*[{k}]: {v}' for k, v in terms.items()) + '\n'
+
+    def on_serve(self, server, *, config: MkDocsConfig, builder):
+        if self._glossary_path:
+            server.watch(self._glossary_path)
+        return server
+
     def on_files(self, files: Files, *, config: MkDocsConfig) -> Files:
         self.files = files
+        if self._glossary_path:
+            # A glossary kept in the docs folder is not a page of its own.
+            for f in list(files):
+                if os.path.normpath(f.abs_src_path or '') == self._glossary_path:
+                    files.remove(f)
         self._page_urls = None
         if self.config.print.enabled:
             # A placeholder, so pages can link to the print edition; written in on_post_build.
@@ -342,7 +381,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
                                        authors=authors, tags=tags,
                                        reading_time=reading_minutes(markdown)))
         page.meta.setdefault('reading_time', reading_minutes(markdown))
-        return markdown
+        return markdown + self._glossary_text if self._glossary_text else markdown
 
     # -- content ---------------------------------------------------------------
 
