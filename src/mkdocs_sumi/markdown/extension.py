@@ -12,6 +12,8 @@ copy that MkDocs publishes for LLMs:
 - `![Demo](demo.mp4)` (an image link to a video file) is a native video player;
 - adjacent fences with `{tab="…"}` become a tab set;
 - `title="…"` on a fence adds a file name header;
+- `ins="…"`, `del="…"`, `focus="…"` and `mark="…"` on a fence (or `// [!code ++]`
+  comments in it) mark added, removed, focused and highlighted lines;
 - ```` ```filetree ```` and ```` ```mermaid ```` fences become a file tree and a diagram;
 - ```` ```echarts ```` (YAML or JSON) and ```` ```markmap ```` fences become a chart and a mind map;
 - `{.gallery}` after a list of images makes an image grid;
@@ -33,6 +35,7 @@ from typing import Any
 
 from markdown import Extension, Markdown
 from markdown.inlinepatterns import InlineProcessor
+from markdown.postprocessors import Postprocessor
 from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
 from markdown.util import AtomicString
@@ -131,8 +134,29 @@ def _lang(info: str) -> str:
     return m.group(1).lower() if m else ''
 
 
+# A line-marker comment at the end of a code line, as in Shiki and VitePress:
+# `// [!code ++]`, `# [!code --]`, `<!-- [!code focus] -->`, `/* [!code highlight:3] */`.
+_CODE_MARK_RE = re.compile(
+    r'[ \t]*(?:\/\/|#|--|;|%|<!--|\/\*|\{\/\*)[ \t]*\[!code[ \t]+(?P<kind>\+\+|--|focus|highlight|hl|mark|warning|error)'
+    r'(?::(?P<n>\d+))?\][ \t]*(?:-->|\*\/\}?|\*\/)?[ \t]*$')
+_MARK_KINDS = {'++': 'ins', '--': 'del', 'focus': 'focus', 'highlight': 'mark', 'hl': 'mark', 'mark': 'mark',
+               'warning': 'warning', 'error': 'error'}
+
+
+def _line_numbers(spec: str | None) -> set[int]:
+    """`"3 5-7"` or `"3,5-7"` -> {3, 5, 6, 7}."""
+    out: set[int] = set()
+    for part in re.split(r'[\s,]+', (spec or '').strip()):
+        m = re.fullmatch(r'(\d+)(?:-(\d+))?', part)
+        if m:
+            a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+            out.update(range(min(a, b), max(a, b) + 1))
+    return out
+
+
 class _Fence:
-    __slots__ = ('start', 'end', 'indent', 'info', 'lines', 'tab', 'title', 'lang', 'opener', 'closer', 'raw')
+    __slots__ = ('start', 'end', 'indent', 'info', 'lines', 'tab', 'title', 'lang', 'opener', 'closer', 'raw',
+                 'marks')
 
     def __init__(self, start, end, indent, opener, info, lines, closer, raw):
         self.start, self.end, self.indent, self.raw = start, end, indent, raw
@@ -141,6 +165,23 @@ class _Fence:
         self.info, self.tab = _take(self.info, 'tab')
         self.info, self.title = _take(self.info, 'title')
         self.lang = _lang(self.info)
+        # Line markers: fence attributes, then comments at the end of lines (removed from the code).
+        self.marks: dict[int, set[str]] = {}
+        for kind in ('ins', 'del', 'focus', 'mark'):
+            self.info, spec = _take(self.info, kind)
+            for n in _line_numbers(spec):
+                self.marks.setdefault(n, set()).add(kind)
+        # Not in a fence that shows other fences, such as a Markdown example of these comments.
+        if '[!code' in ''.join(lines) and not any(FENCE_OPEN_RE.match(ln) for ln in lines):
+            kept = []
+            for i, ln in enumerate(lines, 1):
+                m = _CODE_MARK_RE.search(ln)
+                if m:
+                    ln = ln[: m.start()]
+                    for n in range(i, i + int(m.group('n') or 1)):
+                        self.marks.setdefault(n, set()).add(_MARK_KINDS[m.group('kind')])
+                kept.append(ln)
+            self.lines = kept
 
 
 class FencePreprocessor(Preprocessor):
@@ -210,10 +251,12 @@ class FencePreprocessor(Preprocessor):
                 return ['', ind + self._stash(html), '']
         if ind and self._nested_fences_unsupported():
             block = self._indented_block(f)
-        elif f.tab is None and f.title is None:
+        elif f.tab is None and f.title is None and not f.marks:
             block = [f.raw, *f.lines, f.closer]
         else:
             block = [f'{ind}{f.opener}{f.info}', *f.lines, f.closer]
+        if f.marks:
+            block = ['', ind + self._stash(_lines_open(f.marks)), '', *block, '', ind + self._stash('</div>'), '']
         if f.title:
             head = (f'<div class="sumi-code" data-title="{escape(f.title)}">'
                     f'<div class="sumi-code-title">{icon("file-code")}<span>{escape(f.title)}</span></div>')
@@ -236,6 +279,12 @@ class FencePreprocessor(Preprocessor):
         if f.tab is not None or f.title is not None or f.lang in ('filetree', 'mermaid', 'echarts', 'markdown'):
             return [f.raw, *f.lines, f.closer]
         quote = f.indent[: f.indent.rindex('>') + 1]
+        if f.marks:
+            return [quote, f.indent + self._stash(_lines_open(f.marks)), quote,
+                    *self._quoted_body(f, quote), quote, f.indent + self._stash('</div>'), quote]
+        return self._quoted_body(f, quote)
+
+    def _quoted_body(self, f: _Fence, quote: str) -> list[str]:
         ind = f.indent + '    '
         names = {type(e).__module__ for e in self.md.registeredExtensions}
         head = [f'{ind}:::{f.lang}'] if f.lang and 'markdown.extensions.codehilite' in names else []
@@ -296,6 +345,84 @@ class FencePreprocessor(Preprocessor):
             out += ['', ind + self._stash('</div>'), '']
             k = n
         return out
+
+
+def _lines_open(marks: dict[int, set[str]]) -> str:
+    """The wrapper that LineMarkPostprocessor finds: line number -> classes."""
+    data = ';'.join(f'{n}:{" ".join(sorted(k))}' for n, k in sorted(marks.items()))
+    focus = ' sumi-lines--focus' if any('focus' in k for k in marks.values()) else ''
+    return f'<div class="sumi-lines{focus}" data-lines="{escape(data)}">'
+
+
+_LINES_RE = re.compile(r'<div class="sumi-lines(?P<focus>[^"]*)" data-lines="(?P<data>[^"]*)">(?P<pre>.*?<code[^>]*>)'
+                       r'(?P<code>.*?)</code>', re.S)
+_TAG_SPLIT_RE = re.compile(r'(<[^>]+>)')
+
+
+def _split_lines(code: str) -> list[str]:
+    """Highlighted code as one string per line, each with its open spans closed and reopened."""
+    lines: list[str] = []
+    cur: list[str] = []
+    stack: list[str] = []   # tags opened on this line
+    carry: list[str] = []   # tags still open from earlier lines, reopened at the first content
+    for tok in _TAG_SPLIT_RE.split(code):
+        if not tok:
+            continue
+        if tok.startswith('</'):
+            if carry:
+                carry.pop()
+            elif stack:
+                stack.pop()
+                cur.append(tok)
+            continue
+        if tok.startswith('<'):
+            cur.extend(carry)
+            stack.extend(carry)
+            carry = []
+            if not tok.endswith('/>'):
+                stack.append(tok)
+            cur.append(tok)
+            continue
+        parts = tok.split('\n')
+        for i, part in enumerate(parts):
+            if part:
+                cur.extend(carry)
+                stack.extend(carry)
+                carry = []
+                cur.append(part)
+            if i < len(parts) - 1:
+                cur.extend('</span>' for _ in stack)
+                lines.append(''.join(cur) + '\n')
+                cur = []
+                carry = stack + carry
+                stack = []
+    if _TAG_SPLIT_RE.sub('', ''.join(cur)):
+        cur.extend('</span>' for _ in stack)
+        lines.append(''.join(cur))
+    return lines
+
+
+class LineMarkPostprocessor(Postprocessor):
+    """Wrap each line of a marked fence in `<span class="line ins">` and the like."""
+
+    def run(self, text: str) -> str:
+        if 'class="sumi-lines' not in text:
+            return text
+
+        def sub(m: re.Match[str]) -> str:
+            marks: dict[int, str] = {}
+            for item in m.group('data').split(';'):
+                n, _, kinds = item.partition(':')
+                if n.isdigit():
+                    marks[int(n)] = kinds
+            out = []
+            for i, line in enumerate(_split_lines(m.group('code')), 1):
+                cls = ' '.join(f'is-{k}' for k in marks.get(i, '').split())
+                out.append(f'<span class="line{" " + cls if cls else ""}">{line}</span>')
+            return (f'<div class="sumi-lines{m.group("focus")}" data-lines="{m.group("data")}">'
+                    f'{m.group("pre")}{"".join(out)}</code>')
+
+        return _LINES_RE.sub(sub, text)
 
 
 _CALLOUT_LINE_RE = re.compile(r'^(?P<quote>[ \t]*(?:>[ \t]?)+)\[![A-Za-z]+\][+-]?[^\n]*$')
@@ -862,6 +989,8 @@ class SumiExtension(Extension):
         self.reset()
         md.preprocessors.register(FencePreprocessor(md, self), 'sumi_fences', 26)
         md.preprocessors.register(BlockPreprocessor(md, self), 'sumi_blocks', 24)
+        # After the raw HTML (30) is back in place, so the highlighted code is there to split.
+        md.postprocessors.register(LineMarkPostprocessor(md), 'sumi_line_marks', 5)
         names = {type(e).__module__ for e in md.registeredExtensions}
         if self.getConfig('math') and 'pymdownx.arithmatex' not in names:
             md.inlinePatterns.register(

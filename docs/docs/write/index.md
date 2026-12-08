@@ -37,6 +37,7 @@ If a renderer does not know Sumi, the reader still sees a numbered list. Sumi se
 | Math | `$…$`, `$$…$$` | [Math](math.md) |
 | Keys and icons | `++Ctrl+K++`, `:lucide-rocket:` | [Keys and icons](keys-icons.md) |
 | Badge | `**New**{.badge}` | [Badges](badges.md) |
+| Abbreviation | `*[HTML]: HyperText Markup Language` | [Abbreviations and glossary](glossary.md) |
 {.wide}
 
 Each component page ends with a **Reference** table: the HTML it produces, what readers see without Sumi, whether it needs JavaScript, and its limits.
@@ -58,7 +59,7 @@ Classes that Sumi does not recognise are kept, so you can style blocks yourself 
 
 The `sumi` plugin enables these Python-Markdown extensions for you, so they need no configuration:
 
-- `attr_list`, `md_in_html`, `tables`, `toc` (with permalinks), `footnotes`, `def_list`, `admonition`
+- `attr_list`, `md_in_html`, `tables`, `toc` (with permalinks), `footnotes`, `def_list`, `admonition`, `abbr`
 - `fenced_code` and `codehilite` — unless `pymdownx.superfences` and `pymdownx.highlight` are configured, in which case Sumi leaves code to them
 
 Any other extension in `markdown_extensions` continues to work.

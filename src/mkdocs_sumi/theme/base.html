@@ -118,6 +118,15 @@
       if (!window.__md_set) window.__md_set = function () {};
     })();
   </script>
+  {%- if theme.view_transitions is not sameas false %}
+  {#- Cross-document view transitions: the header and sidebar stay put, the page fades. -#}
+  <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+  {%- endif %}
+  {%- if theme.prefetch is not sameas false %}
+  {#- Browsers with Speculation Rules fetch a page of this site when the reader points at its
+      link or starts to tap it; sumi.js does the same for the others with <link rel="prefetch">. -#}
+  <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": "/*"}, {"not": {"href_matches": "/*\\.(zip|gz|tgz|xz|pdf|epub|whl|tar|dmg|exe|msi|apk|mp4|webm|mp3|png|jpe?g|gif|svg|webp|avif|json|xml|txt|md)"}}, {"not": {"selector_matches": "[download], [target], [rel~=nofollow], [data-no-prefetch]"}}]}, "eagerness": "moderate"}]}</script>
+  {%- endif %}
   {%- block styles %}
   {%- if style != 'github' %}
   <link rel="preload" href="{{ 'assets/fonts/inter-latin-wght-normal.woff2' | url }}" as="font" type="font/woff2" crossorigin>
@@ -175,6 +184,9 @@
           {% include "partials/toc.html" %}
         </details>
         {%- endif %}
+        {%- if page.meta and page.meta.status %}
+        <div class="sumi-page-status">{{ m.status_pill(page.meta) }}</div>
+        {%- endif %}
         <div class="sumi-content sumi-prose" data-pagefind-body{% if i18n and i18n.fallback %} lang="{{ i18n.default_language }}"{% endif %}>
           {%- include "partials/untranslated.html" %}
           {%- block page_content %}{{ page.content }}{% endblock %}
@@ -205,6 +217,7 @@
       markdown: {{ ((sumi.markdown_url | url) if sumi.markdown_url else None) | tojson }},
       search: {{ ('search/search_index.json' | url if 'search' in config.plugins else None) | tojson }},
       keyboard: {{ (theme.keyboard is not sameas false) | tojson }},
+      prefetch: {{ (theme.prefetch is not sameas false) | tojson }},
       versions: {{ theme.version_provider | tojson }},
       prev: {{ ((page.previous_page.url | url) if page and page.previous_page else None) | tojson }},
       next: {{ ((page.next_page.url | url) if page and page.next_page else None) | tojson }},

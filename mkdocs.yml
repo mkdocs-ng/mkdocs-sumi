@@ -59,6 +59,7 @@ languages:
           - 数据图与思维导图: docs/write/charts.md
           - 数学公式: docs/write/math.md
           - 按键与图标: docs/write/keys-icons.md
+          - 缩写与术语表: docs/write/glossary.md
           - 徽章: docs/write/badges.md
         - 页面类型:
           - 首页: docs/pages/landing.md
@@ -130,6 +131,7 @@ nav:
       - Charts and mind maps: docs/write/charts.md
       - Math: docs/write/math.md
       - Keys and icons: docs/write/keys-icons.md
+      - Abbreviations and glossary: docs/write/glossary.md
       - Badges: docs/write/badges.md
     - Pages:
       - Landing pages: docs/pages/landing.md

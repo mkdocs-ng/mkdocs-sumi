@@ -1464,3 +1464,69 @@ def test_repo_stars_unreachable_keeps_the_plain_icon(tmp_path, monkeypatch):
     site = _site(tmp_path, {'index.md': '# Home\n'}, cfg)
     html = (site / 'index.html').read_text()
     assert 'sumi-repo-stars' not in html and 'class="sumi-icon-btn sumi-repo"' in html
+
+
+def test_prefetch_and_view_transitions(tmp_path):
+    site = _site(tmp_path, {'index.md': '# Home\n'}, BASIC)
+    html = (site / 'index.html').read_text(encoding='utf-8')
+    assert '<script type="speculationrules">' in html and '"eagerness": "moderate"' in html
+    assert '@view-transition { navigation: auto; }' in html
+    assert 'prefetch: true' in html
+    off = _site(tmp_path / 'b', {'index.md': '# Home\n'},
+                BASIC.replace('      name: sumi\n', '      name: sumi\n      prefetch: false\n      view_transitions: false\n'))
+    html = (off / 'index.html').read_text(encoding='utf-8')
+    assert 'speculationrules' not in html and '@view-transition' not in html and 'prefetch: false' in html
+
+
+def test_page_status(tmp_path):
+    site = _site(tmp_path, {
+        'index.md': '# Home\n',
+        'guide/index.md': '---\nstatus: beta\n---\n# Guide\n',
+        'guide/fresh.md': '---\nstatus: new\n---\n# Fresh\n',
+        'guide/old.md': '---\nstatus: deprecated\n---\n# Old\n',
+        'guide/own.md': '---\nstatus: preview\n---\n# Own\n',
+        'guide/plain.md': '# Plain\n',
+    }, BASIC + '    extra:\n      status:\n        new: Recently added\n        preview: Preview build\n')
+    html = (site / 'guide' / 'fresh' / 'index.html').read_text(encoding='utf-8')
+    assert '<span class="sumi-status sumi-status--new" title="Recently added">New</span>' in html
+    assert '<span class="sumi-status sumi-status--deprecated">Deprecated</span>' in html
+    assert '<span class="sumi-status sumi-status--preview">Preview build</span>' in html
+    assert 'sumi-status--beta' in html  # the section's index page, beside its heading
+    assert '<div class="sumi-page-status">' in html
+    plain = (site / 'guide' / 'plain' / 'index.html').read_text(encoding='utf-8')
+    assert 'sumi-page-status' not in plain and 'sumi-status--new' in plain
+
+
+def test_page_status_follows_the_interface_language(tmp_path):
+    site = _site(tmp_path, {'index.md': '---\nstatus: deprecated\n---\n# Home\n'},
+                 BASIC.replace('      name: sumi\n', '      name: sumi\n      locale: zh\n'))
+    assert '>已弃用</span>' in (site / 'index.html').read_text(encoding='utf-8')
+
+
+def test_abbreviations_and_glossary(tmp_path):
+    (tmp_path / 'includes').mkdir()
+    (tmp_path / 'includes' / 'glossary.md').write_text('*[CI]: Continuous integration\n*[API]: Application programming interface\n')
+    site = _site(tmp_path, {
+        'index.md': '# Home\n\nCI calls the API.\n\n*[API]: Our own API\n',
+        'other.md': '# Other\n\nNo terms here except CI.\n',
+        'glossary.md': '*[X]: not a page\n',
+    }, BASIC.replace('      - sumi\n', '      - sumi:\n          glossary: includes/glossary.md\n'))
+    html = (site / 'index.html').read_text(encoding='utf-8')
+    assert '<abbr title="Continuous integration">CI</abbr>' in html
+    assert '<abbr title="Our own API">API</abbr>' in html  # the page's own meaning wins
+    assert '<abbr title="Continuous integration">CI</abbr>' in (site / 'other' / 'index.html').read_text(encoding='utf-8')
+    # Abbreviations work without any glossary too.
+    plain = _site(tmp_path / 'b', {'index.md': '# Home\n\nHTML\n\n*[HTML]: HyperText\n'}, BASIC)
+    assert '<abbr title="HyperText">HTML</abbr>' in (plain / 'index.html').read_text(encoding='utf-8')
+
+
+def test_glossary_in_docs_is_not_a_page(tmp_path):
+    site = _site(tmp_path, {'index.md': '# Home\n\nCI\n', 'glossary.md': '*[CI]: Continuous integration\n'},
+                 BASIC.replace('      - sumi\n', '      - sumi:\n          glossary: docs/glossary.md\n'))
+    assert not (site / 'glossary').exists()
+    assert '<abbr title="Continuous integration">CI</abbr>' in (site / 'index.html').read_text(encoding='utf-8')
+
+
+def test_missing_glossary_warns(tmp_path, caplog):
+    _site(tmp_path, {'index.md': '# Home\n'}, BASIC.replace('      - sumi\n', '      - sumi:\n          glossary: nope.md\n'))
+    assert "glossary file 'nope.md'" in caplog.text

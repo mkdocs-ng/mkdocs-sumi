@@ -317,3 +317,32 @@ def test_list_right_after_callout_title(md):
     assert 'Before you upgrade' in html
     bullets = md('> [!TIP]\n> - one\n> - two')
     assert '<ul>' in bullets and 'sumi-callout--tip' in bullets
+
+
+def test_split_lines_closes_and_reopens_spans():
+    from mkdocs_sumi.markdown.extension import _split_lines
+
+    lines = _split_lines('<span class="s">"""one\ntwo"""</span>\n<span class="k">x</span>\n')
+    assert [ln.rstrip('\n') for ln in lines] == [
+        '<span class="s">"""one</span>', '<span class="s">two"""</span>', '<span class="k">x</span>']
+
+
+def test_line_marks_from_attributes(md):
+    html = md('```python del="2" ins="3" focus="3"\na = 1\nb = 2\nb = 3\n```')
+    assert '<div class="sumi-lines sumi-lines--focus"' in html
+    assert html.count('<span class="line') == 3
+    assert '<span class="line is-del">' in html and '<span class="line is-focus is-ins">' in html
+    assert 'del=' not in html and 'focus=' not in html
+
+
+def test_line_marks_from_comments(md):
+    html = md('```yaml\ntheme:\n  name: mkdocs # [!code --]\n  name: sumi # [!code ++]\n```')
+    assert '[!code' not in html
+    assert '<span class="line is-del">' in html and '<span class="line is-ins">' in html
+    # Kept as written in a fence that shows Markdown with fences in it.
+    shown = md('````markdown\n```yaml\nname: sumi # [!code ++]\n```\n````')
+    assert '[!code ++]' in shown and 'sumi-lines' not in shown
+
+
+def test_code_without_marks_is_unchanged(md):
+    assert 'sumi-lines' not in md('```python\nprint(1)\n```')

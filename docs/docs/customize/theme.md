@@ -45,6 +45,8 @@ theme:
 | `repo_icon` | string | | Override the repository icon, e.g. `brand-gitlab`. Detected from `repo_url` by default. |
 | `repo_stars` | boolean | `false` | Show the star count of a GitHub `repo_url` beside its icon. It is read from the GitHub API when the site is built (with `GITHUB_TOKEN` when set); if GitHub can't be reached, the plain icon is shown. |
 | `keyboard` | boolean | `true` | Enable single-key shortcuts. <kbd>⌘</kbd> <kbd>K</kbd> always works. |
+| `prefetch` | boolean | `true` | Fetch a page as soon as the reader points at or touches its link, so it opens at once. Uses the browser's speculation rules where it has them, and a plain prefetch elsewhere; skipped when the reader has asked to save data. Add `data-no-prefetch` to a link to leave it out. |
+| `view_transitions` | boolean | `true` | Cross-fade from one page to the next while the header and sidebar stay still, in browsers with cross-document view transitions. Off for readers who ask for reduced motion. |
 | `credit` | boolean | `true` | Show "Built with MkDocs NG and Sumi" in the footer. |
 | `footer_links` | list | | Columns of links above the footer, as on a product site. See [Footer and social links](#footer-and-social-links). |
 {.fields}
@@ -88,6 +90,7 @@ Front matter on a page can change its layout:
 | `language_suggest` | `false` turns off the [language suggestion](i18n.md#language-suggestion) on the page. |
 | `subtitle` | A line under the page title, such as "First answer free · in writing". Inline Markdown works. |
 | `style` | The [style preset](styles.md) of this page, such as `paper` for an essay on a docs site. |
+| `status` | A label beside the page in the sidebar and above its title: `new`, `updated`, `beta`, `experimental`, `deprecated` or a name of your own. See [Page status](navigation.md#page-status). |
 {.fields}
 
 ## Search engines

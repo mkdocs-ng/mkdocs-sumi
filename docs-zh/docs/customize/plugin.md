@@ -29,6 +29,7 @@ plugins:
 | `assistant_links` | list | `[]` | 在页面菜单中加入“在 Claude 中打开”或“在 ChatGPT 中打开”：`claude`、`chatgpt`。默认关闭，因为它们会把页面地址发送给第三方。 |
 | `git_dates` | boolean | `false` | 根据最后一次修改该页面的 Git 提交显示“最后更新”。每次构建只运行一次 `git log`。 |
 | `robots_txt` | boolean | `true` | 当 `site_url` 是域名根目录时，生成一个列出每种语言 sitemap 的 `robots.txt`。如果 `docs/` 里已经有 `robots.txt`，就发布你自己的那份。 |
+| `glossary` | string | | 一个写满缩写（`*[HTML]: 超文本标记语言`）的 Markdown 文件，路径相对于 `mkdocs.yml`，每个页面都认识其中的术语。见[缩写与术语表](../write/glossary.md#glossary)。 |
 | `blog.enabled` | boolean | `true` | 把 `blog.dir` 下的文件当作文章。 |
 | `blog.dir` | string | `blog` | `docs/` 下的博客文件夹。 |
 | `blog.feed` | boolean | `true` | 把 Atom 订阅源写到 `blog/feed.xml`。 |

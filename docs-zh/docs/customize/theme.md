@@ -45,6 +45,8 @@ theme:
 | `repo_icon` | string | | 覆盖仓库图标，例如 `brand-gitlab`。默认根据 `repo_url` 识别。 |
 | `repo_stars` | boolean | `false` | 在 GitHub `repo_url` 的图标旁显示 star 数。构建站点时从 GitHub API 读取（设置了 `GITHUB_TOKEN` 时会使用它）；连不上 GitHub 时只显示图标。 |
 | `keyboard` | boolean | `true` | 启用单键快捷键。<kbd>⌘</kbd> <kbd>K</kbd> 始终可用。 |
+| `prefetch` | boolean | `true` | 读者指向或按住链接时就开始取回页面，点下去立刻打开。浏览器支持 speculation rules 时用它，其他浏览器用普通的预取；读者开启省流量时不预取。给链接加 `data-no-prefetch` 可以排除它。 |
+| `view_transitions` | boolean | `true` | 在支持跨文档视图过渡的浏览器里，页面之间淡入淡出，页头和侧栏保持不动。读者要求减少动画时关闭。 |
 | `credit` | boolean | `true` | 在页脚显示“由 MkDocs NG 与 Sumi 构建”。 |
 | `footer_links` | list | | 页脚上方的多栏链接，适合产品网站。见[页脚与社交链接](#footer-and-social-links)。 |
 {.fields}
@@ -88,6 +90,7 @@ theme:
 | `language_suggest` | `false` 关闭本页的[语言推荐](i18n.md#language-suggestion)。 |
 | `subtitle` | 页面标题下方的一行副标题，例如“首次答复免费 · 书面答复”。支持行内 Markdown。 |
 | `style` | 本页的[风格预设](styles.md)，比如在文档站里给一篇长文用 `paper`。 |
+| `status` | 显示在侧栏页面名旁边和标题上方的标签：`new`、`updated`、`beta`、`experimental`、`deprecated`，或你自己起的名字。见[页面状态](navigation.md#page-status)。 |
 {.fields}
 
 ## 搜索引擎 {#search-engines}

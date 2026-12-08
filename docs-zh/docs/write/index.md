@@ -37,6 +37,7 @@ Sumi 为 Markdown 增加了十八个组件。它们都没有引入会在 GitHub 
 | 数学公式 | `$…$`、`$$…$$` | [数学公式](math.md) |
 | 按键与图标 | `++Ctrl+K++`、`:lucide-rocket:` | [按键与图标](keys-icons.md) |
 | 徽章 | `**新**{.badge}` | [徽章](badges.md) |
+| 缩写 | `*[HTML]: 超文本标记语言` | [缩写与术语表](glossary.md) |
 {.wide}
 
 每个组件页面的末尾都有一张**参考**表：它生成的 HTML、没有 Sumi 时读者看到什么、是否需要 JavaScript，以及它的限制。
@@ -76,7 +77,7 @@ Sumi 不认识的类名会原样保留，你可以在 `extra_css` 中自己给�
 
 `sumi` 插件会替你启用以下 Python-Markdown 扩展，无需额外配置：
 
-- `attr_list`、`md_in_html`、`tables`、`toc`（带永久链接）、`footnotes`、`def_list`、`admonition`
+- `attr_list`、`md_in_html`、`tables`、`toc`（带永久链接）、`footnotes`、`def_list`、`admonition`、`abbr`
 - `fenced_code` 和 `codehilite`。如果配置了 `pymdownx.superfences` 和 `pymdownx.highlight`，Sumi 会把代码交给它们处理
 
 `markdown_extensions` 中的其他扩展照常工作。

@@ -54,6 +54,9 @@ Every component is plain Markdown, sometimes followed by one attribute line in b
 | Diagram, chart, mind map | ```` ```mermaid ````, ```` ```echarts ````, ```` ```markmap ```` | [diagrams](https://sumi.mkdocs-ng.org/docs/write/diagrams/), [charts](https://sumi.mkdocs-ng.org/docs/write/charts/) |
 | Math | `$…$`, `$$…$$` | [math](https://sumi.mkdocs-ng.org/docs/write/math/) |
 | Keys, icons, badges | `++Ctrl+K++`, `:lucide-rocket:`, `**New**{.badge}` | [keys and icons](https://sumi.mkdocs-ng.org/docs/write/keys-icons/) |
+| Added, removed, focused code lines | ```` ```py ins="3" del="2" focus="4-6" ```` or `// [!code ++]` | [code](https://sumi.mkdocs-ng.org/docs/write/code/#added-removed-and-focused-lines) |
+| Abbreviation with its meaning on hover or tap | `*[HTML]: HyperText Markup Language`; site-wide with the plugin's `glossary: includes/glossary.md` | [glossary](https://sumi.mkdocs-ng.org/docs/write/glossary/) |
+| Page status label in the sidebar | front matter `status: new` (`updated`, `beta`, `experimental`, `deprecated`) | [page status](https://sumi.mkdocs-ng.org/docs/customize/navigation/#page-status) |
 
 Indent content inside a step, tab or definition by four spaces.
 
