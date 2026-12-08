@@ -33,7 +33,7 @@ Readers and search engines still have the old links. Most hosts can redirect a w
 | Pull requests on GitHub Pages | GitHub Pages serves one version of a site. The [workflow](deploy.md#github-pages) still builds pull requests with `--strict`, which catches broken links. To browse a preview, check out the branch and build it locally, or let Cloudflare or Netlify deploy previews. |
 {.fields}
 
-Search engines should not index previews. Preview hosts usually add an `X-Robots-Tag: noindex` header to preview addresses; check yours if previews show up in search results.
+Search engines should not index previews. Preview hosts usually add an `X-Robots-Tag: noindex` header to preview addresses; check yours if previews show up in search results. For a preview or staging site you build yourself, `theme.noindex: true` asks search engines to leave every page out (see [Search engines](../customize/theme.md#search-engines)).
 
 ## Several versions
 

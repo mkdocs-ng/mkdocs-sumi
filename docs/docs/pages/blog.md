@@ -98,12 +98,12 @@ plugins:
 
 ## Share links
 
-List the places a reader can share a post to, and Sumi puts them under every post as one line of links, in your order:
+List the places a reader can share a post to, and Sumi puts them under every post as a row of round icon buttons, in your order:
 
 ```yaml title="mkdocs.yml"
 theme:
   name: sumi
-  share: [x, bluesky, mastodon, linkedin, hackernews, reddit, copy]
+  share: [x, bluesky, mastodon, linkedin, hackernews, reddit, wechat, copy]
 ```
 
 | Name | Opens |
@@ -120,11 +120,13 @@ theme:
 | `whatsapp` | A WhatsApp message. |
 | `weibo` | Weibo's share page. |
 | `email` | A new mail with the title as subject. |
-| `copy` | Copies the page's address: the way to share to WeChat, Slack or Discord. |
+| `wechat` | A QR code of the page, for a reader to scan with WeChat and share it there. |
+| `qr` | The same QR code with a plain QR icon, to open the page on a phone. |
+| `copy` | Copies the page's address, for Slack, Discord or anywhere else. |
 | `native` | The phone's or browser's own share sheet. Shown only where the browser has one. |
 {.fields}
 
-They are plain links to each site's share page: nothing from those sites loads until a reader clicks. The links need the page's full address, so set `site_url`.
+They are plain links to each site's share page: nothing from those sites loads until a reader clicks. Each button shows its name on hover and to screen readers. The QR code is drawn when the site is built, opens above its button without JavaScript, and stays dark on white in dark mode so phones can read it. The links and the QR code need the page's full address, so set `site_url`.
 
 Set `share: false` in a post's front matter to leave them off that post, or a list of its own to change them. Other pages get them with `share: true`, or with a list.
 

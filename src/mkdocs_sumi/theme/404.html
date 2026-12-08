@@ -9,6 +9,11 @@
       <p>{{ t('not_found_text') }}</p>
       <p><a class="sumi-btn sumi-btn--primary" href="{{ nav.homepage.url | url if nav.homepage else base_url ~ '/' }}">{{ icon('house') }}{{ t('go_home') }}</a>
          <button class="sumi-btn" type="button" data-sumi-palette>{{ icon('search') }}{{ t('search') }}</button></p>
+      {#- Filled by sumi.js: the pages whose address or title is closest to the one asked for. -#}
+      <nav class="sumi-404-guess" aria-labelledby="sumi-404-guess-title" hidden>
+        <h2 id="sumi-404-guess-title">{{ t('not_found_guess') }}</h2>
+        <ul></ul>
+      </nav>
     </div>
   </div>
 </main>

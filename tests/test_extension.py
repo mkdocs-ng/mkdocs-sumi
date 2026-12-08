@@ -284,3 +284,36 @@ def test_update_entry_drops_a_bad_date(md, caplog):
     html = md('## Old\n{.update date="2026-02-30" tags="A"}')
     assert '<time' not in html and '>A</span>' in html
     assert 'not a YYYY-MM-DD date' in caplog.text
+
+
+def test_fence_inside_a_callout(md):
+    """Without pymdownx.superfences a fence in a callout (or a list there) is still a code block."""
+    html = md("""
+        > [!IMPORTANT] Before you upgrade
+        >
+        > 1. Read the notes.
+        > 2. Pin the version:
+        >
+        >     ```text
+        >     mkdocs-sumi==0.1.0
+        >
+        >     # pinned
+        >     ```
+        """)
+    assert 'sumi-callout--important' in html
+    assert '<div class="highlight"><pre>' in html
+    assert 'mkdocs-sumi==0.1.0\n\n# pinned' in html
+    assert '```' not in html
+    plain = md('> ```python\n> print("hi")\n> ```')
+    assert '<blockquote>' in plain and '<pre>' in plain and '```' not in plain
+    # An unclosed fence in a quote is left as written.
+    assert '```' in md('> ```text\n> no end\n\nafter')
+
+
+def test_list_right_after_callout_title(md):
+    """As on GitHub, a list may start on the line after `> [!NOTE]`."""
+    html = md('> [!IMPORTANT] Before you upgrade\n> 1. Read the notes.\n> 2. Pin the version.')
+    assert '<ol>' in html and '<li>Read the notes.</li>' in html
+    assert 'Before you upgrade' in html
+    bullets = md('> [!TIP]\n> - one\n> - two')
+    assert '<ul>' in bullets and 'sumi-callout--tip' in bullets

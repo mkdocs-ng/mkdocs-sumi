@@ -41,6 +41,8 @@ dependencies = [
     "Pygments >=2.16",
     # Most sites coming from Material use its extensions; Sumi styles them.
     "pymdown-extensions >=10.0",
+    # QR codes for the `qr` and `wechat` share buttons, drawn when the site is built.
+    "segno >=1.5",
 ]
 
 [project.optional-dependencies]

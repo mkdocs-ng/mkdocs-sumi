@@ -33,7 +33,7 @@ site_url: https://docs.example.com/
 | GitHub Pages 上的 pull request | GitHub Pages 一个站点只提供一个版本。[工作流](deploy.md#github-pages)仍会用 `--strict` 构建 pull request，能发现失效的链接。要浏览预览，请检出分支在本地构建，或者让 Cloudflare 或 Netlify 部署预览。 |
 {.fields}
 
-搜索引擎不应该收录预览。预览地址通常会带上 `X-Robots-Tag: noindex` 响应头；如果预览出现在搜索结果里，请检查你的托管服务。
+搜索引擎不应该收录预览。预览地址通常会带上 `X-Robots-Tag: noindex` 响应头；如果预览出现在搜索结果里，请检查你的托管服务。自己构建的预览站或测试站，可以设置 `theme.noindex: true`，让搜索引擎不收录任何页面（见[搜索引擎](../customize/theme.md#search-engines)）。
 
 ## 多个版本 {#several-versions}
 

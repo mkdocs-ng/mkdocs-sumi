@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import textwrap
@@ -639,6 +640,34 @@ def test_bilingual_view_can_be_turned_off(tmp_path):
     assert 'data-sumi-compare' not in (out / 'index.html').read_text(encoding='utf-8')
 
 
+def test_language_suggestion_bar(tmp_path):
+    config = BASIC + """
+    languages:
+      en: English
+      zh:
+        name: 简体中文
+    """
+    out = _site(tmp_path, {
+        'index.md': '# Home\n',
+        'index.zh.md': '# 首页\n',
+        'guide.md': '# Guide\n',
+        'quiet.md': '---\nlanguage_suggest: false\n---\n# Quiet\n',
+        'quiet.zh.md': '# 安静\n',
+    }, config)
+    home = (out / 'index.html').read_text(encoding='utf-8')
+    # Written in the language it offers, hidden until sumi.js finds the reader prefers it.
+    assert '<div class="sumi-lang-suggest" data-lang="zh" lang="zh" hidden>' in home
+    assert '本页有简体中文版本。' in home and '切换到简体中文' in home
+    zh_home = (out / 'zh' / 'index.html').read_text(encoding='utf-8')
+    assert 'This page is also available in English.' in zh_home and 'Switch to English' in zh_home
+    # Not offered where there is no translation, nor where the page turns it off.
+    assert 'sumi-lang-suggest"' not in (out / 'guide' / 'index.html').read_text(encoding='utf-8')
+    assert 'sumi-lang-suggest"' not in (out / 'quiet' / 'index.html').read_text(encoding='utf-8')
+    off = _site(tmp_path / 'off', {'index.md': '# Home\n', 'index.zh.md': '# 首页\n'},
+                config.replace('      name: sumi\n', '      name: sumi\n      language_suggest: false\n'))
+    assert 'sumi-lang-suggest"' not in (off / 'index.html').read_text(encoding='utf-8')
+
+
 def test_feedback_widget(tmp_path):
     config = BASIC.replace('      name: sumi\n', '      name: sumi\n      feedback: true\n')
     out = _site(tmp_path, {
@@ -731,11 +760,11 @@ def test_share_links(tmp_path):
     assert f'href="https://share.joinmastodon.org/#text=Hello%20%26%20welcome%20{url}"' in html
     assert f'href="https://www.linkedin.com/sharing/share-offsite/?url={url}"' in html
     assert f'href="https://news.ycombinator.com/submitlink?u={url}&amp;t=Hello%20%26%20welcome"' in html
-    assert f'href="mailto:?subject=Hello%20%26%20welcome&amp;body={url}" data-share="email"' in html
+    assert f'href="mailto:?subject=Hello%20%26%20welcome&amp;body={url}" aria-label="Email" title="Email" data-share="email"' in html
     assert 'data-sumi-share-copy="https://example.com/blog/2026/01/02/hello/"' in html
-    assert '<li hidden><button type="button" class="sumi-share-link" data-sumi-share-native=' in html
-    # In the order given; an unknown name is left out.
-    names = re.findall(r'class="sumi-share-link"[^>]*>([^<]+)<', html)
+    assert '<li hidden><button type="button" class="sumi-share-btn" aria-label="More" title="More" data-sumi-share-native=' in html
+    # In the order given, each a round icon button; an unknown name is left out.
+    names = re.findall(r'class="sumi-share-btn"[^>]*aria-label="([^"]+)"', html)
     assert names == ['X', 'Bluesky', 'Mastodon', 'LinkedIn', 'Hacker News', 'Reddit', 'Email', 'Copy link', 'More']
     assert 'sumi-share' not in (out / 'blog' / '2026' / '01' / '03' / 'off' / 'index.html').read_text(encoding='utf-8')
     # Pages other than posts only when they ask.
@@ -750,11 +779,91 @@ def test_share_links_in_chinese_need_site_url(tmp_path):
     post = {'blog/posts/2026-01-02-hello.md': '---\ndate: 2026-01-02\n---\n# 你好\n'}
     out = _site(tmp_path / 'a', {'index.md': '# Home\n', **post}, config)
     html = (out / 'blog' / '2026' / '01' / '02' / 'hello' / 'index.html').read_text(encoding='utf-8')
-    assert re.findall(r'class="sumi-share-link"[^>]*>([^<]+)<', html) == ['微博', '邮件', '复制链接']
+    assert re.findall(r'class="sumi-share-btn"[^>]*aria-label="([^"]+)"', html) == ['微博', '邮件', '复制链接']
     assert 'aria-label="分享"' in html
     # Without site_url there is no address to share.
     out = _site(tmp_path / 'b', {'index.md': '# Home\n', **post}, config.replace('    site_url: https://example.com/\n', ''))
     assert 'sumi-share' not in (out / 'blog' / '2026' / '01' / '02' / 'hello' / 'index.html').read_text(encoding='utf-8')
+
+
+def test_share_qr_code(tmp_path):
+    config = BASIC.replace('      name: sumi\n', '      name: sumi\n      locale: zh\n      share: [wechat, qr, x]\n')
+    post = {'blog/posts/2026-01-02-hello.md': '---\ndate: 2026-01-02\n---\n# 你好\n'}
+    out = _site(tmp_path, {'index.md': '# Home\n', **post}, config)
+    html = (out / 'blog' / '2026' / '01' / '02' / 'hello' / 'index.html').read_text(encoding='utf-8')
+    # Drawn when the site is built, inside <details>: no script needed to open it.
+    assert html.count('<details class="sumi-share-qr">') == 2
+    assert html.count('<svg class="sumi-qr"') == 2
+    assert '用微信扫一扫，在手机上阅读或分享' in html and '扫码在手机上打开本页' in html
+    assert re.findall(r'class="sumi-share-btn"[^>]*aria-label="([^"]+)"', html) == ['微信', '二维码', 'X']
+    # The dark modules are those of the page address.
+    import segno
+    matrix = segno.make('https://example.com/blog/2026/01/02/hello/', error='m', micro=False).matrix
+    svg = re.search(r'<svg class="sumi-qr".*?</svg>', html).group(0)
+    drawn = set()
+    for x, y, w in re.findall(r'M(\d+) (\d+)h(\d+)v1h-\d+z', svg):
+        drawn.update((int(x) - 2 + i, int(y) - 2) for i in range(int(w)))
+    assert drawn == {(x, y) for y, row in enumerate(matrix) for x, v in enumerate(row) if v}
+
+
+def test_json_ld_and_noindex(tmp_path):
+    files = {
+        'index.md': '# Home\n',
+        'guide/index.md': '# Guide\n',
+        'guide/setup.md': '---\ndescription: Set it up.\n---\n# Setup\n',
+        'draft.md': '---\nnoindex: true\n---\n# Draft\n',
+        'blog/posts/2026-01-02-hello.md': '---\ndate: 2026-01-02\n---\n# Hello\n',
+    }
+    out = _site(tmp_path, files, BASIC)
+
+    def graph(path):
+        html = (out / path).read_text(encoding='utf-8')
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html).group(1))
+        return {g['@type']: g for g in data['@graph']}
+
+    home = graph('index.html')
+    assert list(home) == ['WebSite'] and home['WebSite']['url'] == 'https://example.com/'
+    setup = graph('guide/setup/index.html')
+    assert setup['TechArticle']['headline'] == 'Setup' and setup['TechArticle']['description'] == 'Set it up.'
+    crumbs = setup['BreadcrumbList']['itemListElement']
+    assert [c['item'] for c in crumbs] == ['https://example.com/', 'https://example.com/guide/', 'https://example.com/guide/setup/']
+    post = graph('blog/2026/01/02/hello/index.html')
+    assert post['BlogPosting']['datePublished'] == '2026-01-02'
+    # noindex: a robots meta tag, and the page leaves sitemap.xml.
+    assert '<meta name="robots" content="noindex, follow">' in (out / 'draft' / 'index.html').read_text(encoding='utf-8')
+    assert 'name="robots"' not in (out / 'guide' / 'setup' / 'index.html').read_text(encoding='utf-8')
+    sitemap = (out / 'sitemap.xml').read_text(encoding='utf-8')
+    assert 'https://example.com/draft/' not in sitemap and 'https://example.com/guide/setup/' in sitemap
+    # The whole site, with a page opting back in.
+    site_wide = BASIC.replace('      name: sumi\n', '      name: sumi\n      noindex: true\n')
+    out = _site(tmp_path / 'all', {'index.md': '# Home\n', 'on.md': '---\nnoindex: false\n---\n# On\n'}, site_wide)
+    assert 'name="robots"' in (out / 'index.html').read_text(encoding='utf-8')
+    assert 'name="robots"' not in (out / 'on' / 'index.html').read_text(encoding='utf-8')
+    assert re.findall(r'<loc>([^<]+)</loc>', (out / 'sitemap.xml').read_text(encoding='utf-8')) == ['https://example.com/on/']
+
+
+def test_old_version_points_to_latest(tmp_path):
+    config = BASIC.replace('      name: sumi\n', """      name: sumi
+      versions:
+        - {title: '2.0', path: ''}
+        - {title: '1.0', path: v1/}
+""")
+    files = {'index.md': '# Home\n', 'setup.md': '# Setup\n', 'v1/index.md': '# Old home\n',
+             'v1/setup.md': '# Old setup\n', 'v1/gone.md': '# Gone\n'}
+    out = _site(tmp_path, files, config)
+    old = (out / 'v1' / 'setup' / 'index.html').read_text(encoding='utf-8')
+    assert '<link rel="canonical" href="https://example.com/setup/">' in old
+    # A page the latest version dropped keeps its own address.
+    assert '<link rel="canonical" href="https://example.com/v1/gone/">' in (out / 'v1' / 'gone' / 'index.html').read_text(encoding='utf-8')
+    assert '/v1/' not in (out / 'sitemap.xml').read_text(encoding='utf-8')
+
+
+def test_404_page_has_strings_and_pages(tmp_path):
+    out = _site(tmp_path, {'index.md': '# Home\n', 'setup.md': '# Setup\n'}, BASIC)
+    html = (out / '404.html').read_text(encoding='utf-8')
+    assert 'class="sumi-404-guess"' in html and 'Perhaps you were looking for' in html
+    assert '"t":"Setup","u":"setup/"' in html
+    assert '"not_found_guess":"Perhaps you were looking for"' in html
 
 
 @pytest.mark.parametrize(('analytics', 'expected'), [

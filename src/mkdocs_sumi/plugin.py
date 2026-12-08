@@ -60,26 +60,30 @@ _MORE_RE = re.compile(r'<!--\s*more\s*-->', re.I)
 _TAG_RE = re.compile(r'<[^>]+>')
 _URL_ATTR_RE = re.compile(r'(?P<attr>\s(?:href|src))="(?P<url>[^"]*)"')
 
-# Where `theme.share` sends a page: the link name and its address, with
-# {url} (the page), {title} and {text} (title and address) percent-encoded.
-# A name with no address is a button that sumi.js handles.
-SHARE_TARGETS: dict[str, tuple[str, str]] = {
-    'x': ('X', 'https://x.com/intent/post?text={title}&url={url}'),
-    'bluesky': ('Bluesky', 'https://bsky.app/intent/compose?text={text}'),
+# Where `theme.share` sends a page: the link name, its address and its icon,
+# with {url} (the page), {title} and {text} (title and address)
+# percent-encoded. A name with no address is a button that sumi.js handles,
+# or (qr, wechat) a QR code of the page drawn when the site is built.
+SHARE_TARGETS: dict[str, tuple[str, str, str]] = {
+    'x': ('X', 'https://x.com/intent/post?text={title}&url={url}', 'brand-x'),
+    'bluesky': ('Bluesky', 'https://bsky.app/intent/compose?text={text}', 'brand-bluesky'),
     # Mastodon's own share page asks for the reader's server; after `#` the
     # text stays in the browser.
-    'mastodon': ('Mastodon', 'https://share.joinmastodon.org/#text={text}'),
-    'threads': ('Threads', 'https://www.threads.com/intent/post?text={title}&url={url}'),
-    'linkedin': ('LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url={url}'),
-    'facebook': ('Facebook', 'https://www.facebook.com/sharer/sharer.php?u={url}'),
-    'reddit': ('Reddit', 'https://www.reddit.com/submit?url={url}&title={title}'),
-    'hackernews': ('Hacker News', 'https://news.ycombinator.com/submitlink?u={url}&t={title}'),
-    'telegram': ('Telegram', 'https://t.me/share/url?url={url}&text={title}'),
-    'whatsapp': ('WhatsApp', 'https://wa.me/?text={text}'),
-    'weibo': ('share_weibo', 'https://service.weibo.com/share/share.php?url={url}&title={title}'),
-    'email': ('share_email', 'mailto:?subject={title}&body={url}'),
-    'copy': ('copy_link', ''),
-    'native': ('share_more', ''),
+    'mastodon': ('Mastodon', 'https://share.joinmastodon.org/#text={text}', 'brand-mastodon'),
+    'threads': ('Threads', 'https://www.threads.com/intent/post?text={title}&url={url}', 'brand-threads'),
+    'linkedin': ('LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url={url}', 'brand-linkedin'),
+    'facebook': ('Facebook', 'https://www.facebook.com/sharer/sharer.php?u={url}', 'brand-facebook'),
+    'reddit': ('Reddit', 'https://www.reddit.com/submit?url={url}&title={title}', 'brand-reddit'),
+    'hackernews': ('Hacker News', 'https://news.ycombinator.com/submitlink?u={url}&t={title}', 'brand-ycombinator'),
+    'telegram': ('Telegram', 'https://t.me/share/url?url={url}&text={title}', 'brand-telegram'),
+    'whatsapp': ('WhatsApp', 'https://wa.me/?text={text}', 'brand-whatsapp'),
+    'weibo': ('share_weibo', 'https://service.weibo.com/share/share.php?url={url}&title={title}', 'brand-sinaweibo'),
+    'email': ('share_email', 'mailto:?subject={title}&body={url}', 'mail'),
+    # WeChat has no share page: a reader scans the page's QR code with it.
+    'wechat': ('share_wechat', '', 'brand-wechat'),
+    'qr': ('share_qr', '', 'qr-code'),
+    'copy': ('copy_link', '', 'link'),
+    'native': ('share_more', '', 'share'),
 }
 
 
@@ -254,6 +258,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
 
     def on_files(self, files: Files, *, config: MkDocsConfig) -> Files:
         self.files = files
+        self._page_urls = None
         if self.config.print.enabled:
             # A placeholder, so pages can link to the print edition; written in on_post_build.
             target = self.config.print.path.strip('/') + '/index.html'
@@ -472,12 +477,20 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         ctx['header_button'] = self._header_button(page, config)
         ctx['repo_stars'] = _repo_stars(config)
         ctx['translations'] = self._translations(page, config, context.get('i18n'))
+        ctx['suggest'] = self._language_suggestions(page, config, context.get('i18n'))
         ctx['feedback'] = self._feedback(page, config)
         ctx['comments'] = self._comments(page, config)
         ctx['share'] = self._share(page, config, ctx['is_post'])
+        ctx.update(self._seo(page, config, ctx))
         ctx['nav_json'] = Markup(self._nav_index())
         ctx['strings_json'] = Markup(self._strings())
         context['sumi'] = ctx
+        return context
+
+    def on_template_context(self, context: dict, *, template_name: str, config: MkDocsConfig) -> dict:
+        """The 404 page has no page of its own: give it the interface strings and the page list."""
+        if template_name == '404.html' and 'sumi' not in context:
+            context['sumi'] = {'nav_json': Markup(self._nav_index()), 'strings_json': Markup(self._strings())}
         return context
 
     def _header_link(self, item: Any, page: Page) -> dict[str, Any] | None:
@@ -606,10 +619,100 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         for name in dict.fromkeys(str(n) for n in names):
             if name not in SHARE_TARGETS:
                 continue
-            label, href = SHARE_TARGETS[name]
-            out.append({'id': name, 'name': t(label) if label in STRINGS['en'] else label,
-                        'href': href.format(**enc) if href else url, 'title': title})
+            label, href, glyph = SHARE_TARGETS[name]
+            entry = {'id': name, 'name': t(label) if label in STRINGS['en'] else label,
+                     'href': href.format(**enc) if href else url, 'title': title, 'icon': glyph}
+            if name in ('qr', 'wechat'):
+                code = qr_svg(url)
+                if not code:
+                    continue
+                entry['qr'] = code
+                entry['hint'] = t('share_wechat_hint' if name == 'wechat' else 'share_qr_hint')
+            out.append(entry)
         return out
+
+    def _seo(self, page: Page, config: MkDocsConfig, ctx: dict[str, Any]) -> dict[str, Any]:
+        """What search engines and AI crawlers read besides the page: robots, canonical and JSON-LD.
+
+        `noindex: true` in front matter, or `theme.noindex` for the whole site,
+        asks them to leave the page out (its links are still followed). A page
+        of an old version under `theme.versions` names the same page of the
+        latest version as its canonical address, when it has one.
+        """
+        out: dict[str, Any] = {'noindex': _noindex(page, config), 'canonical': page.canonical_url, 'jsonld': None}
+        latest = self._latest_version_url(page, config)
+        if latest:
+            out['canonical'] = latest
+        if not page.canonical_url or not config.site_url:
+            return out
+        site = config.site_url.rstrip('/') + '/'
+        lang = (self.language or 'en').replace('_', '-')
+        website = {'@type': 'WebSite', '@id': site + '#website', 'url': site, 'name': config.site_name}
+        if config.site_description:
+            website['description'] = config.site_description
+        graph: list[dict[str, Any]] = [website]
+        title = unescape(_TAG_RE.sub('', page.title or '')).strip()
+        description = page.meta.get('description') or None
+        image = page.meta.get('image') or config.theme.get('social_image')
+        if image and not str(image).startswith(('http://', 'https://')):
+            image = site + str(image).lstrip('/')
+        template = page.meta.get('template')
+        if not page.is_homepage and template not in ('landing.html', 'blog.html') and page.meta.get('layout') != 'landing':
+            post = ctx.get('post') if ctx.get('is_post') else None
+            article: dict[str, Any] = {
+                '@type': 'BlogPosting' if post else 'TechArticle', '@id': page.canonical_url + '#article',
+                'headline': title, 'url': page.canonical_url, 'inLanguage': lang,
+                'isPartOf': {'@id': site + '#website'}, 'mainEntityOfPage': page.canonical_url,
+            }
+            if description:
+                article['description'] = str(description)
+            if image:
+                article['image'] = str(image)
+            if post:
+                article['datePublished'] = post.date.date().isoformat()
+                if post.updated:
+                    article['dateModified'] = post.updated.date().isoformat()
+                people = [{'@type': 'Person', 'name': a['name'], **({'url': a['url']} if a.get('url') else {})}
+                          for a in post.authors if a.get('name')]
+                if people:
+                    article['author'] = people
+            elif ctx.get('last_updated'):
+                article['dateModified'] = ctx['last_updated'].date().isoformat()
+            if 'author' not in article and config.site_author:
+                article['author'] = {'@type': 'Person', 'name': config.site_author}
+            graph.append(article)
+        crumbs = [{'name': config.site_name, 'url': site}]
+        if ctx.get('is_post') and ctx.get('blog_index_url'):
+            crumbs.append({'name': translator(self.language)('blog'), 'url': site + ctx['blog_index_url']})
+        for anc in reversed(page.ancestors):
+            first = anc.children[0] if anc.children else None
+            if isinstance(first, Page) and first.file.name == 'index' and first is not page and first.canonical_url:
+                crumbs.append({'name': anc.title, 'url': first.canonical_url})
+        if not page.is_homepage:
+            crumbs.append({'name': title, 'url': page.canonical_url})
+            graph.append({'@type': 'BreadcrumbList', 'itemListElement': [
+                {'@type': 'ListItem', 'position': i + 1, 'name': c_['name'], 'item': c_['url']}
+                for i, c_ in enumerate(crumbs)]})
+        out['jsonld'] = Markup(_json_html({'@context': 'https://schema.org', '@graph': graph}))
+        return out
+
+    def _latest_version_url(self, page: Page, config: MkDocsConfig) -> str | None:
+        """On a page of an old version under `theme.versions`, the same page of the latest one."""
+        versions = config.theme.get('versions')
+        if not isinstance(versions, list) or len(versions) < 2 or not config.site_url:
+            return None
+        paths = [str(v.get('path') or '') if isinstance(v, dict) else '' for v in versions]
+        current = max((p for p in paths if p and page.url.startswith(p)), key=len, default=None)
+        if current is None or current == paths[0]:
+            return None
+        url = paths[0] + page.url[len(current):]
+        urls = self.__dict__.setdefault('_page_urls', None)
+        if urls is None:
+            urls = {f.url for f in (self.files.documentation_pages() if self.files else [])}
+            self._page_urls = urls
+        if url not in urls:
+            return None
+        return config.site_url.rstrip('/') + '/' + url
 
     def _translations(self, page: Page, config: MkDocsConfig, i18n: dict | None) -> list[dict[str, str]]:
         """The other languages that have their own version of this page, for the bilingual view."""
@@ -621,6 +724,26 @@ class SumiPlugin(BasePlugin[SumiConfig]):
                 continue
             if page.file.src_uri in self._translated_pages(config, lang['code']):
                 out.append({'lang': lang['code'], 'name': lang['name'], 'link': lang['link']})
+        return out
+
+    def _language_suggestions(self, page: Page, config: MkDocsConfig, i18n: dict | None) -> list[dict[str, str]]:
+        """Translations of this page that sumi.js offers a reader whose browser prefers their language.
+
+        Each one carries its message in its own language, since the reader it
+        is for may not read this one. `theme.language_suggest: false` or
+        `language_suggest: false` in front matter turns the bar off.
+        """
+        if (not i18n or i18n.get('fallback') or config.theme.get('language_suggest') is False
+                or page.meta.get('language_suggest') is False):
+            return []
+        out = []
+        for lang in i18n.get('languages') or []:
+            if lang.get('current') or not lang.get('available'):
+                continue
+            if page.file.src_uri in self._translated_pages(config, lang['code']):
+                t = translator(lang['code'])
+                out.append({'lang': lang['code'], 'link': lang['link'],
+                            'text': t('lang_suggest', name=lang['name']), 'action': t('lang_switch', name=lang['name'])})
         return out
 
     def _translated_pages(self, config: MkDocsConfig, code: str) -> set[str]:
@@ -944,6 +1067,40 @@ def _repo_stars(config: MkDocsConfig) -> str | None:
     return _stars[repo]
 
 
+def qr_svg(text: str) -> Markup | None:
+    """The QR code of `text` as inline SVG, one path of dark modules, or None without segno."""
+    cache = qr_svg.__dict__.setdefault('cache', {})
+    if text in cache:
+        return cache[text]
+    try:
+        import segno
+    except ImportError:  # pragma: no cover - segno is a dependency
+        log.warning("Sumi: the 'qr' and 'wechat' share buttons need the segno package.")
+        cache[text] = None
+        return None
+    matrix = segno.make(text, error='m', micro=False).matrix
+    size = len(matrix)
+    border = 2
+    parts = []
+    for y, row in enumerate(matrix):
+        x = 0
+        while x < size:
+            if row[x]:
+                start = x
+                while x < size and row[x]:
+                    x += 1
+                parts.append(f'M{start + border} {y + border}h{x - start}v1h-{x - start}z')
+            else:
+                x += 1
+    full = size + 2 * border
+    svg = Markup(
+        f'<svg class="sumi-qr" viewBox="0 0 {full} {full}" shape-rendering="crispEdges" aria-hidden="true">'
+        f'<rect width="{full}" height="{full}" fill="#fff"/><path fill="#111" d="{"".join(parts)}"/></svg>'
+    )
+    cache[text] = svg
+    return svg
+
+
 def _markdown_path(page: Page) -> str:
     return posixpath.splitext(page.file.src_uri)[0] + '.md'
 
@@ -1176,6 +1333,14 @@ def _file_date(file: File) -> datetime.datetime:
         return datetime.datetime.fromtimestamp(os.path.getmtime(file.abs_src_path))
     return datetime.datetime.now()
 
+
+
+def _noindex(page: Page, config: MkDocsConfig) -> bool:
+    """True when search engines should leave the page out: front matter first, then `theme.noindex`."""
+    own = page.meta.get('noindex')
+    if isinstance(own, bool):
+        return own
+    return config.theme.get('noindex') is True
 
 
 def _hidden(page: Page, config: MkDocsConfig, part: str) -> bool:

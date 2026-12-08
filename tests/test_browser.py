@@ -561,3 +561,101 @@ def test_mobile_drawer_on_a_landing_page_without_tabs(tmp_path, browser):
     assert not page.locator('.sumi-menu-btn').is_visible()
     ctx.close()
     server.shutdown()
+
+
+def test_language_suggestion_follows_the_browser(base_url, browser):
+    url, _ = base_url
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='zh-CN')
+    pg = ctx.new_page()
+    pg.goto(url + 'docs/')
+    bar = pg.locator('.sumi-lang-suggest[data-lang="zh"]')
+    sync_api.expect(bar).to_be_visible()
+    assert '简体中文' in bar.inner_text()
+    # Closing it keeps it away on the next page too.
+    bar.locator('.sumi-lang-suggest-close').click()
+    sync_api.expect(bar).to_be_hidden()
+    pg.goto(url + 'docs/write/callouts/')
+    assert pg.locator('.sumi-lang-suggest:visible').count() == 0
+    ctx.close()
+    # A reader whose browser prefers English sees nothing on the English page.
+    ctx = browser.new_context(locale='en-US')
+    pg = ctx.new_page()
+    pg.goto(url + 'docs/')
+    assert pg.locator('.sumi-lang-suggest:visible').count() == 0
+    # On the Chinese page, the English one is offered; picking a language from the menu ends that.
+    pg.goto(url + 'zh/docs/')
+    sync_api.expect(pg.locator('.sumi-lang-suggest[data-lang="en"]')).to_be_visible()
+    pg.evaluate("localStorage.setItem('sumi.lang', 'zh')")
+    pg.reload()
+    assert pg.locator('.sumi-lang-suggest:visible').count() == 0
+    ctx.close()
+
+
+def test_share_qr_code_opens_and_closes(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'blog/2026/11/01/introducing-sumi/')
+    qr = page.locator('.sumi-share-qr')
+    qr.locator('summary').click()
+    sync_api.expect(qr.locator('.sumi-qr')).to_be_visible()
+    page.keyboard.press('Escape')
+    sync_api.expect(qr.locator('.sumi-qr')).to_be_hidden()
+    qr.locator('summary').click()
+    page.mouse.click(5, 300)
+    sync_api.expect(qr.locator('.sumi-qr')).to_be_hidden()
+    assert not page.errors
+
+
+def test_back_to_top_button_on_phones(base_url, browser):
+    url, _ = base_url
+    ctx = browser.new_context(viewport={'width': 390, 'height': 800})
+    pg = ctx.new_page()
+    pg.goto(url + 'docs/write/callouts/')
+    button = pg.locator('.sumi-to-top')
+    sync_api.expect(button).to_be_hidden()
+    pg.mouse.wheel(0, 3000)
+    sync_api.expect(button).to_be_visible()
+    button.click()
+    pg.wait_for_function('window.scrollY === 0')
+    sync_api.expect(button).to_be_hidden()
+    ctx.close()
+    # Beside the rail on a wide screen, the rail's own link is enough.
+    ctx = browser.new_context(viewport={'width': 1440, 'height': 900})
+    pg = ctx.new_page()
+    pg.goto(url + 'docs/write/callouts/')
+    pg.mouse.wheel(0, 3000)
+    pg.wait_for_timeout(300)
+    assert pg.locator('.sumi-to-top').is_hidden()
+    ctx.close()
+
+
+def test_404_page_guesses_the_page(base_url, page):
+    url, site = base_url
+
+    class NotFound(http.server.SimpleHTTPRequestHandler):
+        def send_error(self, code, message=None, explain=None):
+            if code != 404:
+                return super().send_error(code, message, explain)
+            body = (site / '404.html').read_bytes()
+            self.send_response(404)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(NotFound, directory=str(site)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        root = f'http://127.0.0.1:{server.server_address[1]}/'
+        page.goto(root + 'docs/write/callout/')
+        guess = page.locator('.sumi-404-guess a').first
+        sync_api.expect(guess).to_have_attribute('href', root + 'docs/write/callouts/')
+        # The palette's links work from the 404 page too.
+        page.keyboard.press('Control+k')
+        page.keyboard.type('callouts')
+        page.keyboard.press('Enter')
+        page.wait_for_url(root + 'docs/write/callouts/**')
+    finally:
+        server.shutdown()
