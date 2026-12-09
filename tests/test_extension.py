@@ -83,6 +83,18 @@ def test_fields_have_anchors(md):
     assert '<a aria-label="Link to this entry" class="sumi-field-link" href="#site_url"></a>' in html
 
 
+def test_field_anchors_with_inlinehilite():
+    """`pymdownx.inlinehilite` stashes inline code: the anchor must still read the name."""
+    import markdown
+
+    text = '| Name | Description |\n| --- | --- |\n| `site_url` | a |\n| `--opt <dir>` *(new)* | b |\n{.fields}'
+    html = markdown.markdown(text, extensions=['attr_list', 'tables', 'toc', 'pymdownx.highlight', 'pymdownx.inlinehilite',
+                                               'mkdocs_sumi.markdown.extension'])
+    ids = re.findall(r'<div class="sumi-field" id="([^"]+)"', html)
+    assert ids == ['site_url', 'opt-dir']
+    assert 'wzxhzdk' not in html
+
+
 def test_field_link_label_follows_language(md):
     html = md('| Name | Description |\n| --- | --- |\n| `a` | b |\n{.fields}', language='zh')
     assert 'aria-label="链接到此条目"' in html
