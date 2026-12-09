@@ -30,7 +30,7 @@ import datetime
 import logging
 import re
 import xml.etree.ElementTree as etree
-from html import escape
+from html import escape, unescape
 from typing import Any
 
 from markdown import Extension, Markdown
@@ -38,6 +38,7 @@ from markdown.inlinepatterns import InlineProcessor
 from markdown.postprocessors import Postprocessor
 from markdown.preprocessors import Preprocessor
 from markdown.treeprocessors import Treeprocessor
+from markdown.util import HTML_PLACEHOLDER_RE
 from markdown.util import AtomicString
 
 from mkdocs_sumi.i18n import format_date, translator
@@ -831,6 +832,7 @@ class UpdateTreeprocessor(Treeprocessor):
         return meta if len(meta) else None
 
 
+_TAG_RE = re.compile(r'<[^>]*>')
 _SLUG_DROP_RE = re.compile(r'[^\w\s.-]', re.UNICODE)
 _SLUG_SPACE_RE = re.compile(r'[\s-]+', re.UNICODE)
 
@@ -872,9 +874,7 @@ class FieldAnchorTreeprocessor(Treeprocessor):
             if own is not None:
                 fid = own.attrib.pop('id')
             else:
-                # The option itself, not the words around it: `site_url` *(deprecated)*.
-                first = name[0] if len(name) and name[0].tag == 'code' and not (name.text or '').strip() else name
-                base = field_slug(''.join(first.itertext())) or 'field'
+                base = field_slug(self.name_text(name)) or 'field'
                 fid, n = base, 1
                 while fid in used:
                     n += 1
@@ -884,6 +884,28 @@ class FieldAnchorTreeprocessor(Treeprocessor):
             # Drawn by CSS, so the page text (and search) gains no stray "#".
             link = etree.Element('a', {'class': 'sumi-field-link', 'href': '#' + fid, 'aria-label': label})
             head.append(link)
+
+    def name_text(self, name: etree.Element) -> str:
+        """The option itself, not the words around it: `site_url` *(deprecated)*.
+
+        Extensions such as `pymdownx.inlinehilite` stash inline code as raw
+        HTML, so the cell holds a placeholder (`wzxhzdk:0`) until the page is
+        serialised: read the stashed HTML instead, or the anchor would be built
+        from a counter that shifts whenever the page changes."""
+        first = name[0] if len(name) and name[0].tag == 'code' and not (name.text or '').strip() else name
+        return self.unstash(''.join(first.itertext()))
+
+    def stashed(self, m: re.Match[str]) -> str:
+        blocks = self.md.htmlStash.rawHtmlBlocks
+        i = int(m.group(1))
+        if i >= len(blocks):
+            return ''
+        block = blocks[i]
+        return block if isinstance(block, str) else etree.tostring(block, encoding='unicode')
+
+    def unstash(self, text: str) -> str:
+        # Inline code holds its text escaped (`a&amp;b`), stashed or not.
+        return unescape(HTML_PLACEHOLDER_RE.sub(lambda m: _TAG_RE.sub('', self.stashed(m)), text))
 
 
 VIDEO_RE = re.compile(r'\.(mp4|m4v|webm|ogv|mov)$', re.I)
