@@ -1,8 +1,8 @@
 ---
-description: Move an existing site from Material for MkDocs or another theme to Sumi.
+description: Move an existing site from Material for MkDocs, whose critical fixes end on 2027-05-05, or from another theme to Sumi.
 ---
 
-# Migrate from Material
+# Migrate from Material for MkDocs
 
 Sumi reads the content and most of the configuration written for Material for MkDocs. Start with a two-line change, then check [what changes](#what-changes) for anything your site uses. Still deciding? See [Sumi and Material for MkDocs](compare.md) for how the two differ.
 

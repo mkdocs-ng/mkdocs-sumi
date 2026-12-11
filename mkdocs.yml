@@ -40,8 +40,8 @@ languages:
         - 快速开始:
           - 安装: docs/start/install.md
           - 第一个站点: docs/start/first-site.md
-          - 与 Material 对比: docs/start/compare.md
-          - 从 Material 迁移: docs/start/migrate.md
+          - 与 Material for MkDocs 对比: docs/start/compare.md
+          - 从 Material for MkDocs 迁移: docs/start/migrate.md
         - 写作:
           - docs/write/index.md
           - 提示框: docs/write/callouts.md
@@ -112,8 +112,8 @@ nav:
     - Getting started:
       - Install: docs/start/install.md
       - Your first site: docs/start/first-site.md
-      - Sumi vs Material: docs/start/compare.md
-      - Migrate from Material: docs/start/migrate.md
+      - Sumi vs Material for MkDocs: docs/start/compare.md
+      - Migrate from Material for MkDocs: docs/start/migrate.md
     - Writing:
       - docs/write/index.md
       - Callouts: docs/write/callouts.md

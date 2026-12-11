@@ -1,8 +1,10 @@
 ---
-description: Sumi 能做到哪些 Material for MkDocs 做不到的事，Material 在哪些方面仍然领先，以及如何切换。
+description: 一个持续维护的 Material for MkDocs 替代主题。Sumi 能做到哪些 Material 做不到的事，Material 在哪些方面仍然领先，以及如何切换。
 ---
 
 # Sumi 与 Material for MkDocs 对比
+
+在找一个持续维护的 Material for MkDocs 替代主题？Material 已进入维护模式，关键修复只到 2027-05-05。Sumi 是一个持续开发的 MkDocs 主题，能读取为 Material 编写的内容和大部分配置，所以不用离开 MkDocs 就能切换。
 
 [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) 是目前使用最广的 MkDocs 主题，遥遥领先。Sumi 更年轻：它为 [MkDocs NG](https://mkdocs-ng.org/) 打造，能做到不少 Material 做不到的事。本页介绍 Sumi 领先的地方、Material 仍然领先的地方，以及如何在你的站点上试用 Sumi。你的 Markdown、`mkdocs.yml` 和插件在两边都能用，切换[从改两行开始](migrate.md)。
 

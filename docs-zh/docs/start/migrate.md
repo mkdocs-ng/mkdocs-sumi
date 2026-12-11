@@ -1,8 +1,8 @@
 ---
-description: 把现有站点从 Material for MkDocs 或其他主题迁移到 Sumi。
+description: 把现有站点从 Material for MkDocs（关键修复只到 2027-05-05）或其他主题迁移到 Sumi。
 ---
 
-# 从 Material 迁移
+# 从 Material for MkDocs 迁移
 
 Sumi 能读取为 Material for MkDocs 编写的内容和大部分配置。先改下面两行，再对照[需要调整的部分](#what-changes)看看你的站点用到了哪些。还在犹豫？看看 [Sumi 与 Material for MkDocs 对比](compare.md)。
 

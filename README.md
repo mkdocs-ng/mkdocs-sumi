@@ -27,6 +27,8 @@
 
 Sumi is a documentation theme for [MkDocs NG](https://github.com/mkdocs-ng/mkdocs). It turns a folder of plain Markdown into a complete project site — docs, landing page, blog, release downloads and a print edition — without Node.js, a CDN or a hosted service.
 
+Coming from Material for MkDocs, now in maintenance mode? Sumi reads the content and most of the configuration written for Material, and switching starts with a [two-line change](https://sumi.mkdocs-ng.org/docs/start/migrate/).
+
 ## Quick start
 
 ```sh
