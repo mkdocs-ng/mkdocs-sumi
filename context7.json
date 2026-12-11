@@ -1,0 +1,17 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/mkdocs-ng/mkdocs-sumi",
+  "public_key": "pk_u528XdcFFnB13gFlEqEJc",
+  "projectTitle": "Sumi",
+  "description": "A local-first documentation theme for MkDocs NG: plain Markdown in, a complete project site out, with docs, landing page, blog, releases and a print edition.",
+  "folders": ["docs/docs", "skill"],
+  "rules": [
+    "Install with `pip install mkdocs-sumi`. It installs MkDocs NG too and runs with the usual `mkdocs` command. Python 3.10 or newer.",
+    "Turn it on in `mkdocs.yml` with `theme: {name: sumi}` and add `sumi` to `plugins`, next to `search`.",
+    "Write components in plain Markdown: callouts are `> [!NOTE]`, steps are a numbered list followed by `{.steps}`, and tabs are consecutive code fences that each carry `{tab=\"…\"}`.",
+    "To move a Material for MkDocs site, change `theme.name` from `material` to `sumi`, add the `sumi` plugin and replace `mkdocs-material` with `mkdocs-sumi` in the requirements. Admonitions, pymdownx tabs and details, mike versions and Material's `extra` keys keep working.",
+    "Fonts, icons, search, Mermaid and KaTeX ship with the theme: don't add CDN links for them.",
+    "For a whole site built by an agent, follow the Sumi site skill at https://sumi.mkdocs-ng.org/skill.md.",
+    "Check a site with `mkdocs build --strict`, which turns warnings into errors."
+  ]
+}
