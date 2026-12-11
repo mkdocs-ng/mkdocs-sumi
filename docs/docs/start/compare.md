@@ -1,8 +1,10 @@
 ---
-description: What Sumi does that Material for MkDocs doesn't, where Material is still ahead, and how to switch.
+description: A maintained alternative to Material for MkDocs. What Sumi does that Material doesn't, where Material is still ahead, and how to switch.
 ---
 
 # Sumi and Material for MkDocs
+
+Looking for a maintained alternative to Material for MkDocs? Material is in maintenance mode, with critical fixes until 2027-05-05. Sumi is an actively developed MkDocs theme that reads the content and most of the configuration written for Material, so you can switch without leaving MkDocs.
 
 [Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) is by far the most widely used MkDocs theme. Sumi is newer: it is built for [MkDocs NG](https://mkdocs-ng.org/) and does several things Material doesn't. This page shows where Sumi is ahead, where Material still is, and how to try Sumi on your site. Your Markdown, `mkdocs.yml` and plugins work with both, and switching [starts with a two-line change](migrate.md).
 
