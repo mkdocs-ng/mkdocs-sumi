@@ -15,6 +15,7 @@
   <a href="https://pypi.org/project/mkdocs-sumi/"><img src="https://img.shields.io/pypi/pyversions/mkdocs-sumi.svg" alt="Python versions"></a>
   <a href="https://github.com/mkdocs-ng/mkdocs-sumi/actions/workflows/ci.yml"><img src="https://github.com/mkdocs-ng/mkdocs-sumi/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/mkdocs-ng/mkdocs-sumi/blob/main/LICENSE"><img src="https://img.shields.io/pypi/l/mkdocs-sumi.svg" alt="License"></a>
+  <a href="https://catalog.mkdocs-ng.org/plugins/mkdocs-sumi/"><img src="https://catalog.mkdocs-ng.org/badge/mkdocs-sumi.svg" alt="MkDocs Catalog rank"></a>
 </p>
 
 <p align="center">
