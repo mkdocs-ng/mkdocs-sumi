@@ -97,8 +97,8 @@ class _BlogConfig(base.Config):
     feed_items = c.Type(int, default=20)
     authors = c.Type(dict, default={})
     layout = c.Choice(['list', 'cards'], default='list')
-    # Posts per page of the index: blog/page/2/ and on. 0 keeps every post on one page.
-    pagination = c.Type(int, default=12)
+    # Posts per page of the index: blog/page/2/ and on. 0 (the default) keeps every post on one page.
+    pagination = c.Type(int, default=0)
     # A page per tag (blog/tags/<tag>/) and one listing every tag.
     tag_pages = c.Type(bool, default=True)
     tags_path = c.Type(str, default='tags')
