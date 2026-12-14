@@ -189,6 +189,10 @@ def _messages(caplog) -> str:
 
 def test_material_site_builds(tmp_path, caplog, monkeypatch):
     monkeypatch.delenv('CI', raising=False)
+    # Each plugin's note is logged once a run; another test may have logged it already.
+    from mkdocs_sumi import material_plugins
+
+    monkeypatch.setattr(material_plugins, '_noted', set())
     caplog.set_level(logging.INFO)
     site = _build(tmp_path, THEME + PLUGINS + EXTENSIONS)
     log = _messages(caplog)

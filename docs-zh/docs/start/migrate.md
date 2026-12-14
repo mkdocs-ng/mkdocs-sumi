@@ -39,7 +39,7 @@ Sumi 能读取为 Material for MkDocs 编写的内容和大部分配置。先改
 | `overrides/main.html` 中的 `announce` 和 `outdated` 块 | 显示在 Sumi 的公告栏和旧版本提示中 |
 | 调用 `document$.subscribe(…)` 的脚本 | 在页面加载完成后执行 |
 | 博客：`blog/posts/`、`.authors.yml`、`date`、`authors`、`tags`、`<!-- more -->` | 原样读取 |
-| `blog` 插件（`material/blog`） | 由 Sumi 的[博客](../pages/blog.md)读取，包括 `blog_dir` 和 `enabled` |
+| `blog` 插件（`material/blog`） | 由 Sumi 的[博客](../pages/blog.md)读取，包括 `blog_dir`、`enabled`、`pagination_per_page`、`categories` 和 `archive`；分页、分类页和归档保留原来的地址 |
 | `tags` 插件和 front matter 中的 `tags` | 页面里的 `<!-- material/tags -->` 或 `[TAGS]` 会列出带标签的页面 |
 | `social`、`privacy`、`offline`、`optimize`、`typeset`、`meta`、`info`、`projects` 和 `group` 插件 | 略过，每个在构建日志里留一行 |
 | 用 `material.extensions.emoji` 配置的 `pymdownx.emoji` | 装着 Material 时不变；没装时 emoji 显示为 Unicode 字符（MkDocs NG 1.11.4+） |

@@ -795,3 +795,12 @@ def test_stats_leave_no_empty_cell(tmp_path, browser, width):
     assert all(g <= 2 for g in gaps), gaps
     ctx.close()
     server.shutdown()
+
+
+def test_old_tag_link_opens_the_tag_page(base_url, page):
+    url, _ = base_url
+    page.goto(url + 'blog/#tag=design')
+    page.wait_for_url('**/blog/tags/design/')
+    sync_api.expect(page.locator('.sumi-tag-filter .is-active')).to_have_text('design2')
+    assert page.locator('.sumi-post-card').count() == 2
+    assert not page.errors

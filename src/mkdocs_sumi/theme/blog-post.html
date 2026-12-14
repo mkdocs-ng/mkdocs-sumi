@@ -10,7 +10,8 @@
     <div class="sumi-post-meta">
       <time datetime="{{ sumi.post.date.isoformat() }}">{{ sumi.post.date | sumi_date(sumi_language) }}</time>
       <span aria-hidden="true">·</span><span>{{ t('reading_time', n=sumi.post.reading_time) }}</span>
-      {%- for tag in sumi.post.tags %}<a class="sumi-tag sumi-tag--static" href="{{ sumi.blog_index_url | url }}#tag={{ tag | urlencode }}">{{ tag | e }}</a>{% endfor %}
+      {%- set tag_urls = (sumi.blog_urls or {}).tags or {} %}
+      {%- for tag in sumi.post.tags %}<a class="sumi-tag sumi-tag--static" href="{% if tag_urls[tag] %}{{ tag_urls[tag] | url }}{% else %}{{ sumi.blog_index_url | url }}#tag={{ tag | urlencode }}{% endif %}">{{ tag | e }}</a>{% endfor %}
     </div>
   </div>
   {%- endif %}
@@ -20,10 +21,12 @@
   <div class="sumi-content sumi-prose"{% if i18n and i18n.fallback %} lang="{{ i18n.default_language }}"{% endif %}>{% include "partials/untranslated.html" %}{{ page.content }}</div>
   {%- if sumi.post and sumi.post.authors %}
   <div class="sumi-post-authors">
+    {%- set author_urls = (sumi.blog_urls or {}).authors or {} %}
     {%- for a in sumi.post.authors %}
+    {%- set page_url = author_urls[a.id] %}
     <div class="sumi-author">
       {%- if a.avatar %}<img src="{{ a.avatar | url }}" alt="" loading="lazy">{% else %}<span class="sumi-author-initial">{{ (a.name or '?')[:1] }}</span>{% endif %}
-      <div><div class="sumi-author-name">{% if a.url %}<a href="{{ a.url }}" rel="noopener">{{ a.name }}</a>{% else %}{{ a.name }}{% endif %}</div>
+      <div><div class="sumi-author-name">{% if page_url %}<a href="{{ page_url | url }}">{{ a.name }}</a>{% elif a.url %}<a href="{{ a.url }}" rel="noopener">{{ a.name }}</a>{% else %}{{ a.name }}{% endif %}</div>
       {%- if a.description %}<div class="sumi-author-desc">{{ a.description }}</div>{% endif %}</div>
     </div>
     {%- endfor %}

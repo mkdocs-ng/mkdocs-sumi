@@ -39,7 +39,7 @@ After the switch the site builds. What Sumi reads differently or leaves out is l
 | `announce` and `outdated` blocks in `overrides/main.html` | Shown in Sumi's announcement bar and old-version banner |
 | Scripts that call `document$.subscribe(…)` | Run once the page has loaded |
 | Blog: `blog/posts/`, `.authors.yml`, `date`, `authors`, `tags`, `<!-- more -->` | Read as-is |
-| The `blog` plugin (`material/blog`) | Read by Sumi's [blog](../pages/blog.md), including `blog_dir` and `enabled` |
+| The `blog` plugin (`material/blog`) | Read by Sumi's [blog](../pages/blog.md), including `blog_dir`, `enabled`, `pagination_per_page`, `categories` and `archive`; index pages, category pages and the archive keep their addresses |
 | The `tags` plugin and `tags` front matter | `<!-- material/tags -->` or `[TAGS]` on a page lists the tagged pages |
 | The `social`, `privacy`, `offline`, `optimize`, `typeset`, `meta`, `info`, `projects` and `group` plugins | Skipped, with one line in the build log each |
 | `pymdownx.emoji` with `material.extensions.emoji` | Unchanged while Material is installed. Without it, emoji are Unicode characters (MkDocs NG 1.11.4+) |

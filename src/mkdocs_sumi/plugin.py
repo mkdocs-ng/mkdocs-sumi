@@ -97,6 +97,15 @@ class _BlogConfig(base.Config):
     feed_items = c.Type(int, default=20)
     authors = c.Type(dict, default={})
     layout = c.Choice(['list', 'cards'], default='list')
+    # Posts per page of the index: blog/page/2/ and on. 0 keeps every post on one page.
+    pagination = c.Type(int, default=12)
+    # A page per tag (blog/tags/<tag>/) and one listing every tag.
+    tag_pages = c.Type(bool, default=True)
+    tags_path = c.Type(str, default='tags')
+    # A page per author (blog/author/<id>/).
+    author_pages = c.Type(bool, default=True)
+    # Every post by year (blog/archive/) and a page per year (blog/archive/2026/).
+    archive = c.Type(bool, default=True)
 
 
 class _PrintConfig(base.Config):
@@ -177,6 +186,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.language = 'en'
         self.authors: dict[str, dict[str, str]] = {}
         self.blog_index: str | None = None
+        self.blog_urls: dict[str, Any] = {}
         self.fields: dict[str, list[dict[str, str]]] = {}
         self.theme_dirs: list[str] = []
 
@@ -250,6 +260,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         self.contents.clear()
         self.posts.clear()
         self.blog_index = None
+        self.blog_urls = {}
         self.fields.clear()
         unknown_material_icons.clear()
         material_templates.noted.clear()
@@ -331,7 +342,79 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             title = translator(self.language)('blog')
             files.append(File.generated(config, self.blog_index,
                                         content=f'---\ntemplate: blog.html\n---\n\n# {title}\n'))
+        self._blog_listings(files, config)
         return files
+
+    def _blog_listings(self, files: Files, config: MkDocsConfig) -> None:
+        """Add the pages that list posts: more index pages, tags, authors and the archive."""
+        from mkdocs.structure.files import InclusionLevel
+        from mkdocs.utils.meta import get_data
+
+        blog = self.config.blog
+        d = self._blog_dir()
+        t = translator(self.language)
+        posts = []
+        for f in files:
+            if not self._is_post(f) or f.inclusion.is_excluded():
+                continue
+            try:
+                meta = get_data(f.content_string)[1]
+            except Exception:  # noqa: BLE001 - an unreadable post is reported when it is built
+                continue
+            if meta.get('draft'):
+                continue
+            authors = meta.get('authors') or meta.get('author') or []
+            posts.append(SimpleNamespace(
+                date=_parse_date(meta.get('date')) or _file_date(f),
+                tags=_tag_list(meta.get('tags') or meta.get('categories')),
+                authors=[a for a in ([authors] if isinstance(authors, str) else authors) if isinstance(a, str)]))
+        index = files.get_file_from_path(self.blog_index)
+        title = t('blog')
+        if index is not None:
+            body, meta = get_data(index.content_string)
+            heading = re.search(r'^#[ \t]+(.+?)[ \t#]*$', body, re.M)
+            title = str(meta.get('title') or (heading.group(1) if heading else title))
+
+        def add(path: str, kind: str, heading: str, value: Any = None, page_title: str | None = None) -> str | None:
+            f = files.get_file_from_path(path)
+            if f is None:
+                listing = json.dumps({'kind': kind, 'value': value, 'heading': heading}, ensure_ascii=False)
+                # The title is front matter, not a `#` heading, so a tag such as `C#` stays whole.
+                f = File.generated(config, path, content=(
+                    f'---\ntemplate: blog.html\ntitle: {json.dumps(page_title or heading, ensure_ascii=False)}\n'
+                    f'blog_listing: {listing}\n---\n'))
+                f.inclusion = InclusionLevel.NOT_IN_NAV
+                files.append(f)
+            return f.url
+
+        urls: dict[str, Any] = {'pages': [index.url if index else None], 'tags': {}, 'authors': {}, 'years': {}}
+        per = max(0, blog.pagination)
+        if per and len(posts) > per:
+            total = -(-len(posts) // per)
+            for k in range(2, total + 1):
+                # The page's own <title> says which page it is; its heading is the blog's.
+                urls['pages'].append(add(f'{d}/page/{k}/index.md', 'page', title, k,
+                                         f"{title} · {t('page_of', n=k, total=total)}"))
+        if blog.tag_pages:
+            tags = sorted({tag for p in posts for tag in p.tags}, key=str.lower)
+            path = blog.tags_path.strip('/') or 'tags'
+            if tags:
+                urls['tags_index'] = add(f'{d}/{path}/index.md', 'tags', t('tags'))
+            used: set[str] = set()
+            for tag in tags:
+                slug = _slug(tag, used)
+                urls['tags'][tag] = add(f'{d}/{path}/{slug}/index.md', 'tag', tag, tag)
+        if blog.author_pages:
+            used = set()
+            for author in sorted({a for p in posts for a in p.authors}):
+                info = self.authors.get(author) or {}
+                name = str(info.get('name') or author) if isinstance(info, dict) else author
+                urls['authors'][author] = add(f'{d}/author/{_slug(author, used)}/index.md', 'author', name, author)
+        if blog.archive and posts:
+            urls['archive'] = add(f'{d}/archive/index.md', 'archive', t('archive'))
+            for year in sorted({p.date.year for p in posts}, reverse=True):
+                urls['years'][year] = add(f'{d}/archive/{year}/index.md', 'year', str(year), year)
+        self.blog_urls = urls
 
     def on_nav(self, nav: Navigation, *, config: MkDocsConfig, files: Files) -> Navigation:
         self.nav = nav
@@ -514,6 +597,9 @@ class SumiPlugin(BasePlugin[SumiConfig]):
                     ctx['newer'] = posts[i - 1] if i > 0 else None
                     ctx['older'] = posts[i + 1] if i + 1 < len(posts) else None
             ctx['feed_url'] = f'{self._blog_dir()}/feed.xml' if self.config.blog.feed else None
+            ctx['blog_urls'] = self.blog_urls
+            if page.meta.get('template') == 'blog.html':
+                ctx['listing'] = self._listing(page, posts)
             ctx['blog_layout'] = page.meta.get('blog_layout') or self.config.blog.layout
         if page.meta.get('template') == 'releases.html':
             ctx['releases'] = self._releases(page, config)
@@ -530,6 +616,43 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         ctx['strings_json'] = Markup(self._strings())
         context['sumi'] = ctx
         return context
+
+    def _listing(self, page: Page, posts: list[Post]) -> dict[str, Any]:
+        """The posts a blog listing page shows, and the links to the pages beside it."""
+        meta = page.meta.get('blog_listing')
+        kind, value = (meta.get('kind'), meta.get('value')) if isinstance(meta, dict) else ('page', 1)
+        urls = self.blog_urls
+        out: dict[str, Any] = {'kind': kind, 'value': value, 'posts': posts,
+                               'heading': meta.get('heading') if isinstance(meta, dict) else None}
+        if kind == 'page':
+            pages = urls.get('pages') or [None]
+            k = value if isinstance(value, int) and value >= 1 else 1
+            per = self.config.blog.pagination
+            if per > 0 and len(pages) > 1:
+                out['posts'] = posts[(k - 1) * per: k * per]
+                out['page'], out['pages'] = k, len(pages)
+                out['newer_url'] = pages[k - 2] if k > 1 else None
+                out['older_url'] = pages[k] if k < len(pages) else None
+        elif kind == 'tag':
+            out['posts'] = [p for p in posts if value in p.tags]
+        elif kind == 'author':
+            out['posts'] = [p for p in posts if any(a.get('id') == value for a in p.authors)]
+            info = self.authors.get(value)
+            out['author'] = {'id': value, **info} if isinstance(info, dict) else {'id': value, 'name': value}
+        elif kind == 'year':
+            out['posts'] = [p for p in posts if p.date.year == value]
+        if kind in ('archive', 'year'):
+            years: dict[int, list[Post]] = {}
+            for p in out['posts']:
+                years.setdefault(p.date.year, []).append(p)
+            out['years'] = list(years.items())
+        if kind == 'tags':
+            counts: dict[str, int] = {}
+            for p in posts:
+                for tag in p.tags:
+                    counts[tag] = counts.get(tag, 0) + 1
+            out['tags'] = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].lower()))
+        return out
 
     def on_template_context(self, context: dict, *, template_name: str, config: MkDocsConfig) -> dict:
         """The 404 page has no page of its own: give it the interface strings and the page list."""
@@ -1355,6 +1478,18 @@ def _git_dates(docs_dirs: list[str]) -> dict[str, datetime.datetime]:
         elif line and current is not None:
             dates.setdefault(os.path.normcase(os.path.join(root, line)), current)
     return dates
+
+
+def _slug(value: str, used: set[str]) -> str:
+    """A URL segment for a tag or an author: lower case, words joined by dashes, unique."""
+    from markdown.extensions.toc import slugify_unicode
+
+    base_slug = slugify_unicode(value, '-').lower() or 'tag'
+    slug, n = base_slug, 2
+    while slug in used:
+        slug, n = f'{base_slug}-{n}', n + 1
+    used.add(slug)
+    return slug
 
 
 def _tag_list(tags: Any) -> list[str]:
