@@ -26,7 +26,7 @@ A bullet list of links followed by `{.cards}` becomes a grid. The link is the ca
 
 ## Columns
 
-Cards fill as many columns as fit, up to three. Set `cols` to fix the number:
+Cards fill as many columns as fit, up to three, and none is narrower than 260px: two on a docs page, three on a `wide` page, one on a phone. Set `cols` for a different maximum:
 
 ```markdown
 {.cards cols=2}

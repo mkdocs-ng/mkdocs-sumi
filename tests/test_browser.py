@@ -744,3 +744,54 @@ def test_page_status_in_the_sidebar(base_url, page):
     assert page.locator('.sumi-page-status').count() == 0
     page.goto(url + 'docs/write/glossary/', wait_until='networkidle')
     sync_api.expect(page.locator('.sumi-page-status .sumi-status--new')).to_be_visible()
+
+
+CARDS = '\n'.join(f'- [Card {i}](#c{i})\n  Text {i}.' for i in range(6)) + '\n{.cards}\n'
+
+
+def _card_columns(page):
+    return page.evaluate(
+        "new Set([...document.querySelectorAll('.sumi-cards > li')].map(li => Math.round(li.getBoundingClientRect().left))).size")
+
+
+@pytest.mark.parametrize('width, layout, columns', [(1280, '', 2), (1280, 'wide', 3), (390, '', 1), (390, 'wide', 1)])
+def test_cards_fit_the_page(tmp_path, browser, width, layout, columns):
+    front = f'---\nlayout: {layout}\n---\n' if layout else ''
+    url, server = _serve(tmp_path, {'index.md': front + '# Cards\n\n' + CARDS, 'other.md': '# Other\n'})
+    ctx = browser.new_context(viewport={'width': width, 'height': 900})
+    page = ctx.new_page()
+    page.goto(url, wait_until='networkidle')
+    assert _card_columns(page) == columns
+    ctx.close()
+    server.shutdown()
+
+
+def test_wide_page_lines_up_with_the_header(tmp_path, browser):
+    url, server = _serve(tmp_path, {'index.md': '---\nlayout: wide\n---\n# Wide\n\n' + CARDS, 'other.md': '# Other\n'})
+    ctx = browser.new_context(viewport={'width': 1600, 'height': 900})
+    page = ctx.new_page()
+    page.goto(url, wait_until='networkidle')
+    article = page.locator('.sumi-article').bounding_box()
+    brand = page.locator('.sumi-brand').bounding_box()
+    assert article['width'] <= 1200 and abs(article['x'] - brand['x']) <= 1
+    ctx.close()
+    server.shutdown()
+
+
+@pytest.mark.parametrize('width', [1280, 390])
+def test_stats_leave_no_empty_cell(tmp_path, browser, width):
+    url, server = _serve(tmp_path, {'index.md': (
+        '---\ntemplate: landing.html\nhero: {title: Hi}\nsections:\n  - type: stats\n    items:\n'
+        '      - {value: 8x, label: faster}\n      - {value: 92%, label: hits}\n      - {value: "0", label: changes}\n---\n')})
+    ctx = browser.new_context(viewport={'width': width, 'height': 900})
+    page = ctx.new_page()
+    page.goto(url, wait_until='networkidle')
+    # Every row of the band is filled: the items of each row add up to the band's width.
+    gaps = page.evaluate("""() => {
+      const band = document.querySelector('.sumi-stats'), inner = band.clientWidth, rows = {};
+      for (const d of band.children) { const r = d.getBoundingClientRect(); rows[Math.round(r.top)] = (rows[Math.round(r.top)] || 0) + r.width + 1; }
+      return Object.values(rows).map(w => Math.abs(inner + 1 - w));
+    }""")
+    assert all(g <= 2 for g in gaps), gaps
+    ctx.close()
+    server.shutdown()
