@@ -72,7 +72,7 @@ Sumi 会在博客首页旁边生成读者常用的几类页面，每个都有自
 
 | 页面 | 地址 | 内容 |
 | --- | --- | --- |
-| 首页的后续页 | `blog/page/2/`、`blog/page/3/` … | 每页 12 篇，带“较新的文章”和“较早的文章”链接。 |
+| 首页的后续页 | `blog/page/2/`、`blog/page/3/` … | 开启 `pagination` 后，每页显示设定的篇数，带“较新的文章”和“较早的文章”链接。 |
 | 某个标签 | `blog/tags/release/` | 带这个标签的全部文章。 |
 | 全部标签 | `blog/tags/` | 所有标签和各自的文章数。 |
 | 某位作者 | `blog/author/xianpeng/` | `.authors.yml` 里的名字、头像和简介，下面是这位作者的文章。 |
@@ -80,7 +80,7 @@ Sumi 会在博客首页旁边生成读者常用的几类页面，每个都有自
 | 某一年 | `blog/archive/2026/` | 这一年的文章。 |
 {.compact}
 
-文章里的标签和作者会链接到这些页面，博客首页在订阅链接旁边链接到归档。这些页面都不会加进侧边栏，草稿不会出现在其中。标签的地址是标签名转小写、单词用短横线连接；中文等文字会保留。
+不设 `pagination` 时，博客首页把全部文章放在一页。文章里的标签和作者会链接到这些页面，博客首页在订阅链接旁边链接到归档。这些页面都不会加进侧边栏，草稿不会出现在其中。标签的地址是标签名转小写、单词用短横线连接；中文等文字会保留。
 
 要修改它们：
 
@@ -88,7 +88,7 @@ Sumi 会在博客首页旁边生成读者常用的几类页面，每个都有自
 plugins:
   - sumi:
       blog:
-        pagination: 20       # 每页文章数；0 表示全部放在首页
+        pagination: 12       # 每页文章数；0（默认）表示全部放在首页
         tag_pages: true      # false：改为在首页上就地筛选标签
         tags_path: tags      # blog/tags/<标签>/
         author_pages: true
@@ -175,7 +175,7 @@ plugins:
         feed: true
         feed_items: 20
         layout: list     # 或 cards
-        pagination: 12   # 首页每页文章数；0 表示不分页
+        pagination: 0    # 首页每页文章数，例如 12；0 表示不分页
         tag_pages: true
         tags_path: tags
         author_pages: true

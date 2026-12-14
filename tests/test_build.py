@@ -1552,7 +1552,7 @@ def test_blog_pages_tags_authors_and_archive(tmp_path):
     files = _many_posts(26)
     files['blog/posts/2025-06-01-old.md'] = '---\ndraft: true\n---\n# Draft\n'
     files['blog/posts/2025-05-01-older.md'] = '---\ntags: [travel]\n---\n# Older\n'
-    out = _site(tmp_path, files, BASIC)
+    out = _site(tmp_path, files, BASIC.replace('      - sumi\n', '      - sumi:\n          blog:\n            pagination: 12\n'))
     blog = out / 'blog'
     # 27 posts at 12 a page: the index and two more pages; the draft is in none of them.
     index = (blog / 'index.html').read_text()
@@ -1614,3 +1614,12 @@ def test_landing_posts_with_excerpts(tmp_path):
     out = _site(tmp_path, files, BASIC)
     html = (out / 'index.html').read_text()
     assert html.count('class="sumi-land-post-excerpt">Excerpt') == 2
+
+
+def test_blog_has_one_page_by_default(tmp_path):
+    out = _site(tmp_path, _many_posts(30), BASIC)
+    index = (out / 'blog' / 'index.html').read_text()
+    assert index.count('class="sumi-post-card"') == 30 and 'sumi-blog-pager' not in index
+    assert not (out / 'blog' / 'page').exists()
+    # The other listing pages are still built.
+    assert (out / 'blog' / 'tags' / 'travel' / 'index.html').is_file()

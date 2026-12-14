@@ -75,7 +75,7 @@ class BlogPlugin(MaterialPlugin):
                     blog.dir = o['blog_dir'].strip('/') or 'blog'
                 # Material's pages beside the index keep their addresses: blog/page/2/,
                 # blog/category/<name>/ and blog/archive/<year>/.
-                if blog.pagination == 12:
+                if blog.pagination == 0:
                     per = o.get('pagination_per_page', 10)
                     blog.pagination = 0 if o.get('pagination') is False else per if isinstance(per, int) else 10
                 if o.get('categories') is False:
