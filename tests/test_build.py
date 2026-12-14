@@ -253,6 +253,11 @@ def test_blog(site):
     assert 'sumi-post-cover--blank' in index and '<span>news</span>' in index
     feed = (site / 'blog' / 'feed.xml').read_text()
     assert '<feed' in feed and 'https://example.com/blog/2026/01/02/hello/' in feed
+    # The excerpt before <!-- more --> leaves out the post's title and its permalink sign.
+    excerpt = index.split('class="sumi-post-excerpt">')[1].split('</p>')[0]
+    assert excerpt.strip() == 'Excerpt.'
+    summary = feed.split('<summary')[1].split('</summary>')[0]
+    assert 'Excerpt.' in summary and 'Hello' not in summary and 'headerlink' not in summary
     guide = (site / 'guide' / 'index.html').read_text()
     assert 'href="../blog/2026/01/02/hello/"' in guide
     # Posts stay out of the navigation.

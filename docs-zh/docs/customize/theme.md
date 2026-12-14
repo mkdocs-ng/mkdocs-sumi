@@ -81,7 +81,7 @@ theme:
 | 键 | 说明 |
 | --- | --- |
 | `hide` | 和主题选项相同，但只作用于一个页面：`hide: [toc, pager]`。`navigation` 可以作为 `sidebar` 的别名。 |
-| `layout` | `wide` 会去掉两侧边栏，使页面占满全宽。 |
+| `layout` | `wide` 会去掉两侧边栏，内容占满 1200px 的页面宽度，和页眉对齐，适合大表格或卡片网格。 |
 | `comments` | `false` 关闭本页的评论；设置了 `comments.opt_in` 时，`true` 为本页打开评论。 |
 | `share` | 本页的分享链接列表；不是博客文章的页面写 `true` 用站点的 `share` 列表；`false` 不显示。 |
 | `template` | `landing.html`、`blog.html` 或 `releases.html`。见[页面类型](../pages/landing.md)。 |

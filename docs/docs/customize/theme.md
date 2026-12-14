@@ -81,7 +81,7 @@ Front matter on a page can change its layout:
 | Key | Description |
 | --- | --- |
 | `hide` | Like the theme option, for one page: `hide: [toc, pager]`. `navigation` is accepted as an alias for `sidebar`. |
-| `layout` | `wide` removes both sidebars for a full-width page. |
+| `layout` | `wide` removes both sidebars: the content takes the whole 1200px shell, lined up with the header, for a big table or a grid of cards. |
 | `comments` | `false` turns comments off on the page; `true` turns them on when `comments.opt_in` is set. |
 | `share` | A list of share links for the page, `true` for the site's `share` list on a page that is not a post, or `false` for none. |
 | `template` | `landing.html`, `blog.html` or `releases.html`. See [Pages](../pages/landing.md). |

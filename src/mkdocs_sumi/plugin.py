@@ -58,6 +58,8 @@ _THEME_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), 'theme'))
 _CJK_RE = re.compile(r'[぀-ヿ㐀-䶿一-鿿가-힯]')
 _WORD_RE = re.compile(r'[A-Za-z0-9_\'-]+')
 _MORE_RE = re.compile(r'<!--\s*more\s*-->', re.I)
+_EXCERPT_TITLE_RE = re.compile(r'^\s*<h1\b[^>]*>.*?</h1>', re.S)
+_HEADERLINK_RE = re.compile(r'<a class="headerlink"[^>]*>.*?</a>', re.S)
 _TAG_RE = re.compile(r'<[^>]+>')
 _URL_ATTR_RE = re.compile(r'(?P<attr>\s(?:href|src))="(?P<url>[^"]*)"')
 
@@ -428,7 +430,10 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             if post.page is page:
                 m = _MORE_RE.search(html)
                 if m:
-                    post.excerpt = html[: m.start()]
+                    # The post's own title is shown above its excerpt: leave it out, and the
+                    # headings' permalink signs with it.
+                    excerpt = _EXCERPT_TITLE_RE.sub('', html[: m.start()], count=1)
+                    post.excerpt = _HEADERLINK_RE.sub('', excerpt)
                 else:
                     para = re.search(r'<p>.*?</p>', html, re.S)
                     post.excerpt = para.group(0) if para else ''
