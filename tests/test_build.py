@@ -517,7 +517,8 @@ def test_blog_tags_written_as_one_string(tmp_path):
         """,
     }, BASIC + '    extra:\n      sumi:\n        blog: blog/index.md\n')
     html = (out / 'blog' / 'index.html').read_text(encoding='utf-8')
-    assert re.findall(r'class="sumi-tag" data-tag="([^"]*)"', html) == ['news', 'release']
+    assert re.findall(r'class="sumi-tag" href="[^"]*" data-tag="([^"]*)"', html) == ['news', 'release']
+    assert (out / 'blog' / 'tags' / 'release' / 'index.html').is_file()
 
 
 def test_invalid_date_in_post_name_warns(tmp_path, caplog):
@@ -1535,3 +1536,81 @@ def test_glossary_in_docs_is_not_a_page(tmp_path):
 def test_missing_glossary_warns(tmp_path, caplog):
     _site(tmp_path, {'index.md': '# Home\n'}, BASIC.replace('      - sumi\n', '      - sumi:\n          glossary: nope.md\n'))
     assert "glossary file 'nope.md'" in caplog.text
+
+
+def _many_posts(n: int, year: int = 2026) -> dict[str, str]:
+    files = {'blog/.authors.yml': 'authors:\n  jane: {name: Jane Doe, description: Writes things}\n'}
+    for i in range(1, n + 1):
+        month, day = (i - 1) % 12 + 1, (i - 1) // 12 + 1
+        tag = 'C#' if i % 3 == 0 else 'travel'
+        files[f'blog/posts/{year}-{month:02d}-{day:02d}-post-{i}.md'] = (
+            f'---\nauthors: [jane]\ntags: ["{tag}"]\n---\n# Post {i}\n\nExcerpt {i}.\n')
+    return files
+
+
+def test_blog_pages_tags_authors_and_archive(tmp_path):
+    files = _many_posts(26)
+    files['blog/posts/2025-06-01-old.md'] = '---\ndraft: true\n---\n# Draft\n'
+    files['blog/posts/2025-05-01-older.md'] = '---\ntags: [travel]\n---\n# Older\n'
+    out = _site(tmp_path, files, BASIC)
+    blog = out / 'blog'
+    # 27 posts at 12 a page: the index and two more pages; the draft is in none of them.
+    index = (blog / 'index.html').read_text()
+    assert index.count('class="sumi-post-card"') == 12
+    assert 'href="page/2/" rel="next"' in index and 'Page 1 of 3' in index
+    page3 = (blog / 'page' / '3' / 'index.html').read_text()
+    assert page3.count('class="sumi-post-card"') == 3 and 'Draft' not in page3
+    assert 'href="../2/" rel="prev"' in page3 and 'rel="next"' not in page3
+    assert '<title>Blog · Page 3 of 3 · Test</title>' in page3 and '<h1>Blog</h1>' in page3
+    assert not (blog / 'page' / '4').exists()
+    # A page per tag, with `C#` kept whole in its title, and one listing every tag.
+    csharp = (blog / 'tags' / 'c' / 'index.html').read_text()
+    assert '<h1>C#</h1>' in csharp and csharp.count('class="sumi-post-card"') == 8
+    assert 'class="sumi-tag is-active" href="./" data-tag="C#" aria-current="page"' in csharp
+    tags = (blog / 'tags' / 'index.html').read_text()
+    assert 'href="travel/">travel<span>19</span>' in tags
+    # A page per author, with the name and description from .authors.yml.
+    author = (blog / 'author' / 'jane' / 'index.html').read_text()
+    assert '<h1>Jane Doe</h1>' in author and 'Writes things' in author
+    assert author.count('class="sumi-post-card"') == 26
+    # The archive groups every post by year; each year has a page.
+    archive = (blog / 'archive' / 'index.html').read_text()
+    assert archive.index('href="2026/">2026</a>') < archive.index('href="2025/">2025</a>')
+    year = (blog / 'archive' / '2025' / 'index.html').read_text()
+    assert 'Older' in year and 'Post 1<' not in year
+    # A post links its tags and its author to their pages; none of these pages is in the sidebar.
+    post = (blog / '2026' / '01' / '01' / 'post-1' / 'index.html').read_text()
+    assert 'href="../../../../tags/travel/"' in post and 'href="../../../../author/jane/"' in post
+    nav = post.split('<nav class="sumi-nav">')[1].split('</nav>')[0] if '<nav class="sumi-nav">' in post else ''
+    assert 'archive' not in nav and 'tags' not in nav
+
+
+def test_blog_listing_options(tmp_path):
+    config = BASIC.replace('      - sumi\n', '      - sumi:\n          blog:\n            pagination: 0\n'
+                           '            tag_pages: false\n            author_pages: false\n            archive: false\n')
+    out = _site(tmp_path, _many_posts(15), config)
+    blog = out / 'blog'
+    index = (blog / 'index.html').read_text()
+    assert index.count('class="sumi-post-card"') == 15 and 'sumi-blog-pager' not in index
+    # Without tag pages, the tags filter the index in place, as before.
+    assert '<button type="button" class="sumi-tag" data-tag="travel">' in index
+    for path in ('page', 'tags', 'author', 'archive'):
+        assert not (blog / path).exists(), path
+
+
+def test_blog_from_material_keeps_its_addresses(tmp_path):
+    config = BASIC.replace('      - search\n', '      - search\n      - blog:\n          pagination_per_page: 5\n')
+    out = _site(tmp_path, _many_posts(11), config)
+    blog = out / 'blog'
+    assert (blog / 'page' / '3' / 'index.html').is_file() and not (blog / 'page' / '4').exists()
+    assert (blog / 'category' / 'travel' / 'index.html').is_file() and not (blog / 'tags').exists()
+    assert (blog / 'archive' / '2026' / 'index.html').is_file()
+
+
+def test_landing_posts_with_excerpts(tmp_path):
+    files = _many_posts(4)
+    files['index.md'] = ('---\ntemplate: landing.html\nhero: {title: Hi}\nsections:\n'
+                         '  - {type: posts, limit: 2, excerpt: true}\n---\n')
+    out = _site(tmp_path, files, BASIC)
+    html = (out / 'index.html').read_text()
+    assert html.count('class="sumi-land-post-excerpt">Excerpt') == 2

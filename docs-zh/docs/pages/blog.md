@@ -64,7 +64,38 @@ authors:
 
 ## 博客首页 {#the-index-page}
 
-没有 `docs/blog/index.md` 时，Sumi 会创建一个标题为“博客”的首页。要加一段介绍，就创建这个文件，其中的 Markdown 会显示在文章列表上方。文章带标签时会出现标签筛选，筛选可以用 `blog/#tag=release` 这样的地址直接链接。
+没有 `docs/blog/index.md` 时，Sumi 会创建一个标题为“博客”的首页。要加一段介绍，就创建这个文件，其中的 Markdown 会显示在文章列表上方。文章带标签时，列表上方会有一排标签，点击进入各标签的页面。
+
+## 分页、标签、作者和归档 {#pages-tags-authors-and-archive}
+
+Sumi 会在博客首页旁边生成读者常用的几类页面，每个都有自己的地址，搜索引擎和链接都能直接访问：
+
+| 页面 | 地址 | 内容 |
+| --- | --- | --- |
+| 首页的后续页 | `blog/page/2/`、`blog/page/3/` … | 每页 12 篇，带“较新的文章”和“较早的文章”链接。 |
+| 某个标签 | `blog/tags/release/` | 带这个标签的全部文章。 |
+| 全部标签 | `blog/tags/` | 所有标签和各自的文章数。 |
+| 某位作者 | `blog/author/xianpeng/` | `.authors.yml` 里的名字、头像和简介，下面是这位作者的文章。 |
+| 归档 | `blog/archive/` | 按年份列出全部文章，每篇一行。 |
+| 某一年 | `blog/archive/2026/` | 这一年的文章。 |
+{.compact}
+
+文章里的标签和作者会链接到这些页面，博客首页在订阅链接旁边链接到归档。这些页面都不会加进侧边栏，草稿不会出现在其中。标签的地址是标签名转小写、单词用短横线连接；中文等文字会保留。
+
+要修改它们：
+
+```yaml title="mkdocs.yml"
+plugins:
+  - sumi:
+      blog:
+        pagination: 20       # 每页文章数；0 表示全部放在首页
+        tag_pages: true      # false：改为在首页上就地筛选标签
+        tags_path: tags      # blog/tags/<标签>/
+        author_pages: true
+        archive: true
+```
+
+从 Material 博客插件迁移过来的网站会保留原来的地址：`pagination_per_page` 决定每页篇数（Material 默认 10），标签页在 `blog/category/<标签>/`，`pagination: false`、`categories: false` 或 `archive: false` 会关掉对应页面。旧的 `blog/#tag=release` 链接会打开该标签的页面。
 
 ## 列表视图与卡片视图 {#list-and-card-views}
 
@@ -144,4 +175,9 @@ plugins:
         feed: true
         feed_items: 20
         layout: list     # 或 cards
+        pagination: 12   # 首页每页文章数；0 表示不分页
+        tag_pages: true
+        tags_path: tags
+        author_pages: true
+        archive: true
 ```

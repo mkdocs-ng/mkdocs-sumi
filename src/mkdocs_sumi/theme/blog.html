@@ -1,26 +1,10 @@
 {% extends "main.html" %}
-{% block content %}
-<div class="sumi-blog" data-view="{{ sumi.blog_layout or 'list' }}">
-  <header class="sumi-blog-head sumi-prose">
-    {{ page.content }}
-    {%- if sumi.feed_url %}<p class="sumi-blog-feed"><a href="{{ sumi.feed_url | url }}">{{ icon('rss') }}{{ t('subscribe_rss') }}</a></p>{% endif %}
-  </header>
-  <div class="sumi-blog-bar">
-  {%- if sumi.tags %}
-  <div class="sumi-tag-filter" role="toolbar" aria-label="{{ t('tags') }}">
-    <button type="button" class="sumi-tag is-active" data-tag="">{{ t('all_posts') }}</button>
-    {%- for tag, count in sumi.tags %}
-    <button type="button" class="sumi-tag" data-tag="{{ tag | e }}">{{ tag | e }}<span>{{ count }}</span></button>
-    {%- endfor %}
-  </div>
-  {%- endif %}
-  <div class="sumi-view-toggle" role="group" aria-label="{{ t('blog_view') }}">
-    <button type="button" class="sumi-icon-btn" data-view="list" aria-label="{{ t('blog_view_list') }}" title="{{ t('blog_view_list') }}">{{ icon('list') }}</button>
-    <button type="button" class="sumi-icon-btn" data-view="cards" aria-label="{{ t('blog_view_cards') }}" title="{{ t('blog_view_cards') }}">{{ icon('layout-grid') }}</button>
-  </div>
-  </div>
+{#- The blog index and the pages Sumi adds beside it: more index pages (blog/page/2/), a page
+    per tag, per author and per year, the archive and the list of tags. `sumi.listing.kind`
+    says which one this is. -#}
+{%- macro post_items(posts) %}
   <ol class="sumi-post-list">
-    {%- for post in sumi.posts %}
+    {%- for post in posts %}
     <li class="sumi-post-card" data-tags="{{ post.tags | join('|') | e }}">
       <a class="sumi-post-link" href="{{ post.url | url }}">
         {%- set cover = post.page.meta.image %}
@@ -51,18 +35,97 @@
     </li>
     {%- endfor %}
   </ol>
+{%- endmacro %}
+{% block content %}
+{%- set listing = sumi.listing or {'kind': 'page', 'posts': sumi.posts or []} %}
+{%- set kind = listing.kind %}
+{%- set urls = sumi.blog_urls or {} %}
+{%- set tag_urls = urls.tags or {} %}
+{%- set is_list = kind in ('page', 'tag', 'author') %}
+<div class="sumi-blog sumi-blog--{{ kind }}"{% if is_list %} data-view="{{ sumi.blog_layout or 'list' }}"{% endif %}>
+  <header class="sumi-blog-head sumi-prose">
+    {%- if page.meta.blog_listing %}
+    {%- if kind == 'tag' and urls.tags_index %}<p class="sumi-blog-eyebrow"><a href="{{ urls.tags_index | url }}">{{ t('tags') }}</a></p>
+    {%- elif kind == 'year' and urls.archive %}<p class="sumi-blog-eyebrow"><a href="{{ urls.archive | url }}">{{ t('archive') }}</a></p>
+    {%- elif kind in ('tags', 'archive', 'author') and sumi.blog_index_url %}<p class="sumi-blog-eyebrow"><a href="{{ sumi.blog_index_url | url }}">{{ t('blog') }}</a></p>
+    {%- endif %}
+    {%- if kind == 'author' and listing.author %}
+    {%- set a = listing.author %}
+    <div class="sumi-blog-author">
+      {%- if a.avatar %}<img src="{{ a.avatar | url }}" alt="" width="64" height="64">{% endif %}
+      <div>
+        <h1>{{ a.name or a.id }}</h1>
+        {%- if a.description %}<p>{{ a.description }}</p>{% endif %}
+        {%- if a.url %}<p><a href="{{ a.url }}" rel="noopener">{{ a.url | replace('https://', '') | replace('http://', '') }}</a></p>{% endif %}
+      </div>
+    </div>
+    {%- else %}
+    <h1>{{ listing.heading or page.title }}</h1>
+    {%- endif %}
+    {%- else %}
+    {{ page.content }}
+    {%- endif %}
+    {%- if sumi.feed_url or urls.archive %}
+    <p class="sumi-blog-feed">
+      {%- if sumi.feed_url %}<a href="{{ sumi.feed_url | url }}">{{ icon('rss') }}{{ t('subscribe_rss') }}</a>{% endif %}
+      {%- if urls.archive and kind not in ('archive', 'year') %}<a href="{{ urls.archive | url }}">{{ icon('archive') }}{{ t('archive') }}</a>{% endif %}
+    </p>
+    {%- endif %}
+  </header>
+  {%- if is_list %}
+  <div class="sumi-blog-bar">
+  {%- if sumi.tags and kind != 'author' %}
+  {%- if tag_urls %}
+  <nav class="sumi-tag-filter" aria-label="{{ t('tags') }}">
+    <a class="sumi-tag{% if kind == 'page' %} is-active{% endif %}" href="{{ sumi.blog_index_url | url }}"{% if kind == 'page' %} aria-current="page"{% endif %}>{{ t('all_posts') }}</a>
+    {%- for tag, count in sumi.tags %}
+    {%- set active = kind == 'tag' and listing.value == tag %}
+    <a class="sumi-tag{% if active %} is-active{% endif %}" href="{{ tag_urls[tag] | url }}" data-tag="{{ tag | e }}"{% if active %} aria-current="page"{% endif %}>{{ tag | e }}<span>{{ count }}</span></a>
+    {%- endfor %}
+  </nav>
+  {%- else %}
+  <div class="sumi-tag-filter" role="toolbar" aria-label="{{ t('tags') }}">
+    <button type="button" class="sumi-tag is-active" data-tag="">{{ t('all_posts') }}</button>
+    {%- for tag, count in sumi.tags %}
+    <button type="button" class="sumi-tag" data-tag="{{ tag | e }}">{{ tag | e }}<span>{{ count }}</span></button>
+    {%- endfor %}
+  </div>
+  {%- endif %}
+  {%- endif %}
+  <div class="sumi-view-toggle" role="group" aria-label="{{ t('blog_view') }}">
+    <button type="button" class="sumi-icon-btn" data-view="list" aria-label="{{ t('blog_view_list') }}" title="{{ t('blog_view_list') }}">{{ icon('list') }}</button>
+    <button type="button" class="sumi-icon-btn" data-view="cards" aria-label="{{ t('blog_view_cards') }}" title="{{ t('blog_view_cards') }}">{{ icon('layout-grid') }}</button>
+  </div>
+  </div>
+  {{ post_items(listing.posts) }}
+  {%- if listing.pages %}
+  <nav class="sumi-blog-pager" aria-label="{{ t('page_of', n=listing.page, total=listing.pages) }}">
+    {%- if listing.newer_url %}<a class="sumi-btn" href="{{ listing.newer_url | url }}" rel="prev">{{ icon('arrow-left') }}{{ t('newer_posts') }}</a>{% else %}<span></span>{% endif %}
+    <span class="sumi-blog-pager-count">{{ t('page_of', n=listing.page, total=listing.pages) }}</span>
+    {%- if listing.older_url %}<a class="sumi-btn" href="{{ listing.older_url | url }}" rel="next">{{ t('older_posts') }}{{ icon('arrow-right') }}</a>{% else %}<span></span>{% endif %}
+  </nav>
+  {%- endif %}
+  {%- elif kind == 'tags' %}
+  <ul class="sumi-tag-cloud">
+    {%- for tag, count in listing.tags %}
+    <li><a class="sumi-tag" href="{{ tag_urls[tag] | url }}">{{ tag | e }}<span>{{ count }}</span></a></li>
+    {%- endfor %}
+  </ul>
+  {%- else %}
+  {%- for year, posts in listing.years %}
+  <section class="sumi-archive-year">
+    {%- if kind == 'archive' %}<h2><a href="{{ urls.years[year] | url }}">{{ year }}</a> <span>{{ posts | length }}</span></h2>{% endif %}
+    <ol class="sumi-archive-list">
+      {%- for post in posts %}
+      <li><time datetime="{{ post.date.isoformat() }}">{{ post.date | sumi_date(sumi_language, true) }}</time><a href="{{ post.url | url }}">{{ post.title }}</a></li>
+      {%- endfor %}
+    </ol>
+  </section>
+  {%- endfor %}
+  {%- endif %}
 </div>
+{%- if is_list %}
 <script>
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('.sumi-tag-filter .sumi-tag');
-    if (!b) return;
-    var tag = b.dataset.tag;
-    document.querySelectorAll('.sumi-tag-filter .sumi-tag').forEach(function (x) { x.classList.toggle('is-active', x === b); });
-    document.querySelectorAll('.sumi-post-card').forEach(function (c) {
-      c.hidden = !!tag && c.dataset.tags.split('|').indexOf(tag) < 0;
-    });
-    history.replaceState(null, '', tag ? '#tag=' + encodeURIComponent(tag) : location.pathname);
-  });
   (function () {
     var blog = document.querySelector('.sumi-blog');
     var saved = null;
@@ -79,6 +142,26 @@
       });
     });
   })();
+  {%- if tag_urls %}
+  (function () {
+    // An old #tag= link to the index opens the tag's own page.
+    var m = location.hash.match(/^#tag=(.+)$/);
+    if (!m) return;
+    var tag = decodeURIComponent(m[1]);
+    var a = Array.prototype.find.call(document.querySelectorAll('.sumi-tag-filter a[data-tag]'), function (x) { return x.dataset.tag === tag; });
+    if (a) location.replace(a.href);
+  })();
+  {%- else %}
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.sumi-tag-filter .sumi-tag');
+    if (!b) return;
+    var tag = b.dataset.tag;
+    document.querySelectorAll('.sumi-tag-filter .sumi-tag').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+    document.querySelectorAll('.sumi-post-card').forEach(function (c) {
+      c.hidden = !!tag && c.dataset.tags.split('|').indexOf(tag) < 0;
+    });
+    history.replaceState(null, '', tag ? '#tag=' + encodeURIComponent(tag) : location.pathname);
+  });
   (function () {
     var m = location.hash.match(/^#tag=(.+)$/);
     if (!m) return;
@@ -86,5 +169,7 @@
     var b = Array.prototype.find.call(document.querySelectorAll('.sumi-tag-filter .sumi-tag'), function (x) { return x.dataset.tag === tag; });
     if (b) b.click();
   })();
+  {%- endif %}
 </script>
+{%- endif %}
 {% endblock %}

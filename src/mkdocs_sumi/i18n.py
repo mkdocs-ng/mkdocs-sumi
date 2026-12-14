@@ -836,6 +836,25 @@ for _lang, _more in {
            'not_found_guess': 'คุณอาจกำลังมองหา'},
 }.items():
     STRINGS[_lang].update(_more)
+# The blog's archive and the pages of its index.
+for _lang, _blog in {
+    'en': ('Archive', 'Newer posts', 'Older posts', 'Page {n} of {total}'),
+    'zh': ('归档', '较新的文章', '较早的文章', '第 {n} 页，共 {total} 页'),
+    'zh_TW': ('封存', '較新的文章', '較早的文章', '第 {n} 頁，共 {total} 頁'),
+    'ja': ('アーカイブ', '新しい記事', '古い記事', '{total} ページ中 {n} ページ目'),
+    'ko': ('보관함', '최신 글', '이전 글', '{total}페이지 중 {n}페이지'),
+    'de': ('Archiv', 'Neuere Beiträge', 'Ältere Beiträge', 'Seite {n} von {total}'),
+    'fr': ('Archives', 'Articles plus récents', 'Articles plus anciens', 'Page {n} sur {total}'),
+    'es': ('Archivo', 'Entradas más recientes', 'Entradas anteriores', 'Página {n} de {total}'),
+    'pt_BR': ('Arquivo', 'Publicações mais recentes', 'Publicações anteriores', 'Página {n} de {total}'),
+    'ru': ('Архив', 'Новые записи', 'Старые записи', 'Страница {n} из {total}'),
+    'it': ('Archivio', 'Articoli più recenti', 'Articoli precedenti', 'Pagina {n} di {total}'),
+    'ar': ('الأرشيف', 'مقالات أحدث', 'مقالات أقدم', 'الصفحة {n} من {total}'),
+    'he': ('ארכיון', 'רשומות חדשות יותר', 'רשומות קודמות', 'עמוד {n} מתוך {total}'),
+    'pl': ('Archiwum', 'Nowsze wpisy', 'Starsze wpisy', 'Strona {n} z {total}'),
+    'th': ('คลังบทความ', 'บทความใหม่กว่า', 'บทความเก่ากว่า', 'หน้า {n} จาก {total}'),
+}.items():
+    STRINGS[_lang].update(zip(('archive', 'newer_posts', 'older_posts', 'page_of'), _blog))
 # Page status labels (`status:` in front matter).
 for _lang, _st in {
     'en': ('New', 'Updated', 'Beta', 'Experimental', 'Deprecated'),

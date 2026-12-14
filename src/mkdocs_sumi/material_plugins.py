@@ -60,7 +60,8 @@ class MaterialPlugin(BasePlugin[_Options]):
 
 class BlogPlugin(MaterialPlugin):
     name = 'blog'
-    note = "is read by Sumi's blog: posts, authors, tags and `<!-- more -->` keep working."
+    note = ("is read by Sumi's blog: posts, authors, categories, `<!-- more -->`, pagination and the "
+            "archive keep working at the same addresses.")
 
     def on_config(self, config: MkDocsConfig) -> None:
         sumi = config.plugins.get('sumi')
@@ -68,8 +69,21 @@ class BlogPlugin(MaterialPlugin):
         if blog is not None:
             if not self.enabled:
                 blog.enabled = False
-            elif isinstance(self.options.get('blog_dir'), str) and blog.dir == 'blog':
-                blog.dir = self.options['blog_dir'].strip('/') or 'blog'
+            else:
+                o = self.options
+                if isinstance(o.get('blog_dir'), str) and blog.dir == 'blog':
+                    blog.dir = o['blog_dir'].strip('/') or 'blog'
+                # Material's pages beside the index keep their addresses: blog/page/2/,
+                # blog/category/<name>/ and blog/archive/<year>/.
+                if blog.pagination == 12:
+                    per = o.get('pagination_per_page', 10)
+                    blog.pagination = 0 if o.get('pagination') is False else per if isinstance(per, int) else 10
+                if o.get('categories') is False:
+                    blog.tag_pages = False
+                elif blog.tags_path == 'tags':
+                    blog.tags_path = 'category'
+                if o.get('archive') is False:
+                    blog.archive = False
         super().on_config(config)
 
 

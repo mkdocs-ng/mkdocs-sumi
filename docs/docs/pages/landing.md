@@ -59,7 +59,7 @@ Every entry in `sections` has a `type` and optional `eyebrow`, `title`, `text`, 
 | `steps` | `items` | A numbered sequence: `title` and `text`. |
 | `faq` | `items` | Questions and answers: `q` and `a` (Markdown). |
 | `cta` | `actions` | A closing call to action. |
-| `posts` | `limit` | The latest posts of the [blog](blog.md), 3 by default. |
+| `posts` | `limit`, `excerpt` | The latest posts of the [blog](blog.md), 3 by default. `excerpt: true` adds each post's description or excerpt under its title. |
 | `markdown` | `markdown` | Any Markdown: a table, a picture, a callout. |
 | `content` | `toc`, `aside` | The Markdown body of the page. If `sections` is omitted, the body is shown under the hero. With `toc: true` it is laid out like a docs page, beside its table of contents; `aside` adds a template from your `custom_dir` under that table of contents. |
 | `include` | `template` | A template of your own from `custom_dir`, such as `partials/demo.html`, under the section's heading. It sees the page and the theme's helpers, like any override. |

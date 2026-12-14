@@ -247,6 +247,10 @@
         <li><a href="{{ p.url | url }}">
           <span class="sumi-land-post-meta">{% for tag in p.tags[:1] %}<span class="badge accent">{{ tag }}</span>{% endfor %}<time datetime="{{ p.date.strftime('%Y-%m-%d') }}">{{ p.date.strftime('%Y-%m-%d') }}</time></span>
           <span class="sumi-land-post-title">{{ p.title }}</span>
+          {%- if s.excerpt %}
+          {%- set text = p.page.meta.description or (p.excerpt | sumi_strip_tags | truncate(180)) %}
+          {%- if text %}<span class="sumi-land-post-excerpt">{{ text }}</span>{% endif %}
+          {%- endif %}
         </a></li>
         {%- endfor %}
       </ul>

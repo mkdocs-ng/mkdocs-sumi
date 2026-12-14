@@ -59,7 +59,7 @@ sections:
 | `steps` | `items` | 带编号的步骤：`title` 和 `text`。 |
 | `faq` | `items` | 问题与回答：`q` 和 `a`（Markdown）。 |
 | `cta` | `actions` | 收尾的行动号召。 |
-| `posts` | `limit` | [博客](blog.md)的最新文章，默认 3 篇。 |
+| `posts` | `limit`、`excerpt` | [博客](blog.md)的最新文章，默认 3 篇。`excerpt: true` 会在标题下显示每篇的描述或摘要。 |
 | `markdown` | `markdown` | 任意 Markdown：表格、图片、提示框。 |
 | `content` | `toc`、`aside` | 页面的 Markdown 正文。如果省略 `sections`，正文显示在主视觉下方。设 `toc: true` 时按文档页排版，旁边是页面目录；`aside` 在目录下方加入 `custom_dir` 中的一个模板。 |
 | `include` | `template` | `custom_dir` 中你自己的模板，例如 `partials/demo.html`，显示在区块标题下方。它和其他覆盖模板一样，能用页面变量和主题的辅助函数。 |

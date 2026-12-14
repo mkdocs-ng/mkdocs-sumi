@@ -64,7 +64,38 @@ The format is the same as the Material blog plugin's, so an existing file can be
 
 ## The index page
 
-Without `docs/blog/index.md`, Sumi creates one titled "Blog". To add an introduction, create the file; any Markdown in it is shown above the list of posts. Tag filters appear when posts have tags, and a filter can be linked to as `blog/#tag=release`.
+Without `docs/blog/index.md`, Sumi creates one titled "Blog". To add an introduction, create the file; any Markdown in it is shown above the list of posts. When posts have tags, a row of tags above the list leads to each tag's page.
+
+## Pages, tags, authors and archive
+
+Sumi builds the pages a reader expects beside the index, each with its own address, so search engines and links can reach them:
+
+| Page | Address | Shows |
+| --- | --- | --- |
+| More of the index | `blog/page/2/`, `blog/page/3/` … | 12 posts a page, with links to newer and older posts. |
+| A tag | `blog/tags/release/` | Every post with that tag. |
+| All tags | `blog/tags/` | Every tag, with its number of posts. |
+| An author | `blog/author/xianpeng/` | The author's name, avatar and description from `.authors.yml`, then their posts. |
+| The archive | `blog/archive/` | Every post by year, one line each. |
+| A year | `blog/archive/2026/` | That year's posts. |
+{.compact}
+
+Posts link their tags and their authors to these pages, and the index links to the archive beside the feed. None of them is added to the sidebar. Draft posts are on none of them. A tag's address is its name in lower case, words joined by dashes; Chinese and other scripts are kept.
+
+To change them:
+
+```yaml title="mkdocs.yml"
+plugins:
+  - sumi:
+      blog:
+        pagination: 20       # posts a page; 0 keeps every post on the index
+        tag_pages: true      # false: tags filter the index in place instead
+        tags_path: tags      # blog/tags/<tag>/
+        author_pages: true
+        archive: true
+```
+
+A site that comes from Material's blog plugin keeps its addresses: `pagination_per_page` sets the page size (10 by default there), tags are at `blog/category/<tag>/`, and `pagination: false`, `categories: false` or `archive: false` turn the pages off. An old `blog/#tag=release` link opens the tag's page.
 
 ## List and card views
 
@@ -144,4 +175,9 @@ plugins:
         feed: true
         feed_items: 20
         layout: list     # or cards
+        pagination: 12   # posts a page of the index; 0 for one page
+        tag_pages: true
+        tags_path: tags
+        author_pages: true
+        archive: true
 ```
