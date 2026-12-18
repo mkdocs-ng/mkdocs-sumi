@@ -40,7 +40,7 @@ On GitHub and in the Markdown copy of the page, this is still a list of images w
 
 ## Columns and shape
 
-The grid fits as many columns as there is room for, up to three. Set `cols` to change that. Images are cropped to 4:3; set `--ratio` in `style` for another shape:
+The grid fits as many columns as there is room for, up to three. Set `cols` to change that. On phones a gallery has two columns, or one when `cols` is 1 or 2. Images are cropped to 4:3; set `--ratio` in `style` for another shape:
 
 ```markdown
 - ![](a.png)

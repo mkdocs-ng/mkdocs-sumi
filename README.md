@@ -83,17 +83,14 @@ Coming from Material for MkDocs? [Sumi and Material compared](https://sumi.mkdoc
 
 <table>
   <tr>
-    <td width="33%"><a href="https://sumi.mkdocs-ng.org/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/sumi.jpg" alt="Sumi"></a><br><sub>Sumi</sub></td>
+    <td width="33%"><a href="https://luciodias.github.io/lca-book-sumi/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/lca-book.jpg" alt="Life Cycle Assessment textbook"></a><br><sub>Life Cycle Assessment textbook</sub></td>
     <td width="33%"><a href="https://mkdocs-ng.org/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/mkdocs-ng.jpg" alt="MkDocs NG"></a><br><sub>MkDocs NG</sub></td>
     <td width="33%"><a href="https://catalog.mkdocs-ng.org/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/catalog.jpg" alt="MkDocs Catalog"></a><br><sub>MkDocs Catalog</sub></td>
   </tr>
   <tr>
-    <td width="33%"><a href="https://mkdocs-ng.github.io/sumi-starter/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/sumi-starter.jpg" alt="Sumi starter"></a><br><sub>Sumi starter</sub></td>
-    <td width="33%"><a href="https://shenxianpeng.dev/agentbox/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/agentbox.jpg" alt="AgentBox"></a><br><sub>AgentBox</sub></td>
-    <td width="33%"><a href="https://lt.shenxianpeng.dev/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/lithuania-guide.jpg" alt="立陶宛生活指南"></a><br><sub>立陶宛生活指南</sub></td>
-  </tr>
-  <tr>
     <td width="33%"><a href="https://commit-check.com/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/commit-check.jpg" alt="Commit Check"></a><br><sub>Commit Check</sub></td>
+    <td width="33%"><a href="https://lt.shenxianpeng.dev/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/lithuania-guide.jpg" alt="立陶宛生活指南"></a><br><sub>立陶宛生活指南</sub></td>
+    <td width="33%"><a href="https://shenxianpeng.dev/agentbox/"><img src="https://raw.githubusercontent.com/mkdocs-ng/mkdocs-sumi/main/docs/assets/showcase/agentbox.jpg" alt="AgentBox"></a><br><sub>AgentBox</sub></td>
   </tr>
 </table>
 

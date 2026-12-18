@@ -989,6 +989,12 @@ code.doc-symbol.doc-symbol-type_parameter::after { content: "tparam"; }
   border-radius: var(--sumi-radius); background: var(--sumi-bg-soft);
 }
 .sumi-gallery a { display: block; }
+/* Phones: screenshots in a two-column gallery are too small to read, so those
+   take one column and the rest two. The inline --cols from `cols` loses to !important. */
+@media (max-width: 600px) {
+  .sumi-prose ul.sumi-gallery { --cols: 2 !important; }
+  .sumi-prose ul.sumi-gallery:is([style*="--cols:1"], [style*="--cols:2"]) { --cols: 1 !important; }
+}
 
 .sumi-chart, .sumi-markmap { position: relative; margin: 1.6em 0; text-align: center; }
 .sumi-chart-canvas, .sumi-markmap-svg, .sumi-markmap-outline {
