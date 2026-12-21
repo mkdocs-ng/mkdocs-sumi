@@ -34,4 +34,13 @@
     document.head.appendChild(s);
   }
 </script>
+{%- elif a.provider == 'cloudflare' and (a.token or a.property) %}
+<script>
+  if (window.name !== 'sumi-pane') {
+    var s = document.createElement('script'); s.defer = true;
+    s.setAttribute('data-cf-beacon', JSON.stringify({ token: {{ (a.token or a.property) | tojson }}, spa: false }));
+    s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    document.head.appendChild(s);
+  }
+</script>
 {%- endif %}

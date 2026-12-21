@@ -66,7 +66,7 @@ Create `overrides/main.html` and extend `base.html`:
 
 ## Analytics
 
-Google Analytics, Plausible and Umami are built in, with the same keys as Material: see [Analytics and feedback](../run/analytics.md). For another provider, add its snippet to the `analytics` block in `overrides/main.html`.
+Google Analytics, Plausible, Umami and Cloudflare Web Analytics are built in, the first three with the same keys as Material: see [Analytics and feedback](../run/analytics.md). For another provider, add its snippet to the `analytics` block in `overrides/main.html`.
 
 > [!NOTE]
 > Analytics and [comments](../run/comments.md) are the only features that contact a third party. Both are off unless configured.
