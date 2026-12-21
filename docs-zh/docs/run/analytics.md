@@ -50,7 +50,7 @@ extra:
 
 Plausible、Umami 和 Cloudflare Web Analytics 不使用 Cookie，大多数站点不需要弹出同意提示。Google Analytics 会设置 Cookie，打开之前请先确认读者所在地区的法律要求。
 
-Cloudflare Web Analytics 免费，任何站点都能用，包括 DNS 没有经过 Cloudflare 代理的 GitHub Pages 站点：在 Cloudflare 后台的 **Web Analytics** 里添加站点，再从它的 JS 代码片段里复制 `token`。同一个域名下的子域名可以共用一个 token。Sumi 会关掉 beacon 的单页应用模式，因为 Sumi 的每次翻页都是完整的页面加载。
+Cloudflare Web Analytics 免费，任何站点都能用，包括 DNS 没有经过 Cloudflare 代理的 GitHub Pages 站点：在 Cloudflare 后台的 **Web Analytics** 里添加站点，再从它的 JS 代码片段里复制 `token`。同一个域名下的子域名可以共用一个 token。Sumi 会关掉 beacon 的单页应用模式，因为 Sumi 的每次翻页都是完整的页面加载；在 `localhost` 上也不会加载 beacon，因为 Cloudflare 会拒绝本地地址。
 
 要接入其他统计服务，请[覆盖](../customize/overrides.md) `main.html` 中的 `analytics` 块。
 

@@ -50,7 +50,7 @@ The `google_analytics` setting of older MkDocs versions works too.
 
 Plausible, Umami and Cloudflare Web Analytics do not use cookies, so most sites can use them without a consent banner. Google Analytics sets cookies: check what your readers' laws require before turning it on.
 
-Cloudflare Web Analytics is free and works for any site, including one on GitHub Pages whose DNS is not proxied by Cloudflare: add the site under **Web Analytics** in the Cloudflare dashboard and copy the `token` from its JS snippet. Subdomains of one domain can share a token. Sumi turns off the beacon's single-page-app mode, since every Sumi page is a full page load.
+Cloudflare Web Analytics is free and works for any site, including one on GitHub Pages whose DNS is not proxied by Cloudflare: add the site under **Web Analytics** in the Cloudflare dashboard and copy the `token` from its JS snippet. Subdomains of one domain can share a token. Sumi turns off the beacon's single-page-app mode, since every Sumi page is a full page load, and does not load the beacon on `localhost`, where Cloudflare rejects it.
 
 To use another provider, [override](../customize/overrides.md) the `analytics` block in `main.html`.
 
