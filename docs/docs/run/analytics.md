@@ -1,5 +1,5 @@
 ---
-description: Count visits with Google Analytics, Plausible or Umami, and ask readers whether a page helped.
+description: Count visits with Google Analytics, Plausible, Umami or Cloudflare Web Analytics, and ask readers whether a page helped.
 ---
 
 # Analytics and feedback
@@ -25,6 +25,13 @@ extra:
     domains: [docs.example.com]              # optional: only count these hosts
 ```
 
+```yaml {tab="Cloudflare" title="mkdocs.yml"}
+extra:
+  analytics:
+    provider: cloudflare
+    token: 0123456789abcdef0123456789abcdef   # the site token from Web Analytics
+```
+
 ```yaml {tab="Google Analytics" title="mkdocs.yml"}
 extra:
   analytics:
@@ -41,7 +48,9 @@ The `google_analytics` setting of older MkDocs versions works too.
 | Not counted | Pages shown inside the [bilingual view](../customize/i18n.md#bilingual-view), so one visit is not counted twice |
 {.compact}
 
-Plausible and Umami do not use cookies, so most sites can use them without a consent banner. Google Analytics sets cookies: check what your readers' laws require before turning it on.
+Plausible, Umami and Cloudflare Web Analytics do not use cookies, so most sites can use them without a consent banner. Google Analytics sets cookies: check what your readers' laws require before turning it on.
+
+Cloudflare Web Analytics is free and works for any site, including one on GitHub Pages whose DNS is not proxied by Cloudflare: add the site under **Web Analytics** in the Cloudflare dashboard and copy the `token` from its JS snippet. Subdomains of one domain can share a token. Sumi turns off the beacon's single-page-app mode, since every Sumi page is a full page load, and does not load the beacon on `localhost`, where Cloudflare rejects it.
 
 To use another provider, [override](../customize/overrides.md) the `analytics` block in `main.html`.
 
@@ -55,7 +64,7 @@ theme:
 
 This adds a small form after the content of each docs page and blog post, with **Yes** and **No** buttons in the site's language. When a reader picks one, Sumi:
 
-1. sends a `feedback` event to the analytics provider on the page: Google Analytics (`event_label` is the page path, `value` the rating), Plausible (a `Feedback` goal with `page` and `rating` properties) or Umami (a `feedback` event with the same data);
+1. sends a `feedback` event to the analytics provider on the page: Google Analytics (`event_label` is the page path, `value` the rating), Plausible (a `Feedback` goal with `page` and `rating` properties) or Umami (a `feedback` event with the same data). Cloudflare Web Analytics has no custom events, so use step 2 with it;
 2. dispatches a `sumi:feedback` event on `document`, with `detail.page` and `detail.value`, for anything else;
 3. thanks the reader with the rating's note.
 

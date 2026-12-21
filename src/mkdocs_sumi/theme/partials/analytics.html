@@ -34,4 +34,14 @@
     document.head.appendChild(s);
   }
 </script>
+{%- elif a.provider == 'cloudflare' and (a.token or a.property) %}
+<script>
+  {#- The beacon refuses local origins (CORS), so `mkdocs serve` would only log errors. #}
+  if (window.name !== 'sumi-pane' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    var s = document.createElement('script'); s.defer = true;
+    s.setAttribute('data-cf-beacon', JSON.stringify({ token: {{ (a.token or a.property) | tojson }}, spa: false }));
+    s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    document.head.appendChild(s);
+  }
+</script>
 {%- endif %}

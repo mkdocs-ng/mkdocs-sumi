@@ -876,6 +876,7 @@ def test_404_page_has_strings_and_pages(tmp_path):
     ('provider: plausible\n        domain: docs.example.com', ['"docs.example.com"', 'https://plausible.io/js/script.js']),
     ('provider: umami\n        website_id: abc-123\n        src: https://stats.example.com/script.js',
      ['"abc-123"', '"https://stats.example.com/script.js"']),
+    ('provider: cloudflare\n        token: 0123abcd', ['token: "0123abcd", spa: false', 'https://static.cloudflareinsights.com/beacon.min.js']),
 ])
 def test_privacy_friendly_analytics(tmp_path, analytics, expected):
     config = BASIC + f"""

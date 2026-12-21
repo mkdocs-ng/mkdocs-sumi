@@ -66,7 +66,7 @@ overrides/
 
 ## 统计分析 {#analytics}
 
-Google Analytics、Plausible 和 Umami 是内置的，配置键和 Material 相同，见[访问统计与反馈](../run/analytics.md)。如果用别的统计服务，把它的代码加到 `overrides/main.html` 的 `analytics` 块中。
+Google Analytics、Plausible、Umami 和 Cloudflare Web Analytics 是内置的，前三种的配置键和 Material 相同，见[访问统计与反馈](../run/analytics.md)。如果用别的统计服务，把它的代码加到 `overrides/main.html` 的 `analytics` 块中。
 
 > [!NOTE]
 > 统计分析和[评论](../run/comments.md)是仅有的会联系第三方的功能，不配置就不会开启。
