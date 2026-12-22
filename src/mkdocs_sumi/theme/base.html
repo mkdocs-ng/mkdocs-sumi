@@ -223,6 +223,7 @@
       next: {{ ((page.next_page.url | url) if page and page.next_page else None) | tojson }},
       edit: {{ (page.edit_url if page and page.edit_url else None) | tojson }},
       nav: {{ sumi.nav_json or '[]' }},
+      navUrl: {{ ((sumi.nav_url | url) if sumi.nav_url else None) | tojson }},
       alternate: {{ (config.extra.alternate or []) | tojson }},
       suggest: {{ (sumi.suggest or []) | map(attribute='lang') | list | tojson }},
       translations: [{% for tr in (sumi.translations or []) %}{{ {'lang': tr.lang, 'name': tr.name, 'href': tr.link | url} | tojson }}{% if not loop.last %}, {% endif %}{% endfor %}],

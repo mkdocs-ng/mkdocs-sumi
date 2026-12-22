@@ -804,3 +804,31 @@ def test_old_tag_link_opens_the_tag_page(base_url, page):
     sync_api.expect(page.locator('.sumi-tag-filter .is-active')).to_have_text('design2')
     assert page.locator('.sumi-post-card').count() == 2
     assert not page.errors
+
+
+def test_palette_fetches_a_long_page_list(tmp_path, page, monkeypatch):
+    """Without the search plugin the palette matches page titles, also those past the inline list."""
+    from mkdocs_sumi import plugin
+
+    monkeypatch.setattr(plugin, 'NAV_INLINE_MAX', 5)
+    docs = tmp_path / 'docs'
+    docs.mkdir()
+    (docs / 'index.md').write_text('# Home\n', encoding='utf-8')
+    for i in range(12):
+        (docs / f'p{i:02}.md').write_text(f'# Topic {i}\n', encoding='utf-8')
+    (tmp_path / 'mkdocs.yml').write_text('site_name: Test\ntheme: sumi\nplugins: [sumi]\n', encoding='utf-8')
+    site = tmp_path / 'site'
+    build.build(load_config(str(tmp_path / 'mkdocs.yml'), site_dir=str(site)))
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site))
+    handler.log_message = lambda *a: None
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        page.goto(f'http://127.0.0.1:{server.server_address[1]}/p02/', wait_until='networkidle')
+        page.keyboard.press('Control+k')
+        page.keyboard.type('Topic 11')
+        sync_api.expect(page.locator('.sumi-palette-item')).to_have_count(1)
+        sync_api.expect(page.locator('.sumi-palette-item').first).to_contain_text('Topic 11')
+        assert page.errors == []
+    finally:
+        server.shutdown()
