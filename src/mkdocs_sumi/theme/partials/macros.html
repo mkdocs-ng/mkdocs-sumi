@@ -10,6 +10,19 @@
 <ul class="sumi-nav-list" data-depth="{{ depth }}">
   {%- for item in items %}
   {%- if item.is_section %}
+    {#- MkDocs NG renders a section without the current page once per build,
+        not once per page: the same markup, with each page's own URLs. -#}
+    {%- if nav_fragment is defined %}{% call nav_fragment(item, depth) %}{{ nav_section(item, depth) }}{% endcall %}{% else %}{{ nav_section(item, depth) }}{% endif %}
+  {%- elif item.is_link %}
+    <li class="sumi-nav-link"><a href="{{ item.url | url }}"{% if item.url.startswith('http') %} rel="noopener" target="_blank"{% endif %}>{{ item.title }}{% if item.url.startswith('http') %}{{ icon('arrow-up-right', 'sumi-ext') }}{% endif %}</a></li>
+  {%- else %}
+    <li class="sumi-nav-page"><a href="{{ item.url | url }}"{% if item.active %} aria-current="page" class="is-current"{% endif %}>{{ item.title }}{{ status_pill(item.meta) }}</a></li>
+  {%- endif %}
+  {%- endfor %}
+</ul>
+{%- endmacro -%}
+
+{%- macro nav_section(item, depth) -%}
     {%- set first = item.children[0] if item.children else None -%}
     {%- set has_index = first and first.is_page and first.file and first.file.name == 'index' -%}
     {%- set rest = item.children[1:] if has_index else item.children -%}
@@ -28,13 +41,6 @@
         {{ nav_tree(rest, depth + 1) }}
       </details>
     </li>
-  {%- elif item.is_link %}
-    <li class="sumi-nav-link"><a href="{{ item.url | url }}"{% if item.url.startswith('http') %} rel="noopener" target="_blank"{% endif %}>{{ item.title }}{% if item.url.startswith('http') %}{{ icon('arrow-up-right', 'sumi-ext') }}{% endif %}</a></li>
-  {%- else %}
-    <li class="sumi-nav-page"><a href="{{ item.url | url }}"{% if item.active %} aria-current="page" class="is-current"{% endif %}>{{ item.title }}{{ status_pill(item.meta) }}</a></li>
-  {%- endif %}
-  {%- endfor %}
-</ul>
 {%- endmacro -%}
 
 {%- macro status_pill(meta) -%}

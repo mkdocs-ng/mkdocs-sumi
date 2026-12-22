@@ -1624,3 +1624,67 @@ def test_blog_has_one_page_by_default(tmp_path):
     assert not (out / 'blog' / 'page').exists()
     # The other listing pages are still built.
     assert (out / 'blog' / 'tags' / 'travel' / 'index.html').is_file()
+
+
+def test_long_page_list_is_fetched_by_the_palette(tmp_path, monkeypatch):
+    """Past NAV_INLINE_MAX entries, pages carry the first eight and the palette fetches the rest."""
+    from mkdocs_sumi import plugin
+
+    monkeypatch.setattr(plugin, 'NAV_INLINE_MAX', 5)
+    files = {'index.md': '# Home\n', **{f'p{i:02}.md': f'# Page {i}\n' for i in range(12)}}
+    out = _site(tmp_path, files, BASIC)
+    nav = json.loads((out / 'assets' / 'sumi' / 'nav.json').read_text(encoding='utf-8'))
+    assert [e['t'] for e in nav] == ['Home'] + [f'Page {i}' for i in range(12)]
+    html = (out / 'p03' / 'index.html').read_text(encoding='utf-8')
+    url = re.search(r'navUrl: "([^"]+)"', html).group(1)
+    assert url.startswith('../assets/sumi/nav.json?v=')
+    inline = json.loads(re.search(r'\n\s*nav: (\[.*?\]),\n', html).group(1))
+    assert inline == nav[:8]
+    # A short list stays in the page.
+    small = _site(tmp_path / 'small', {'index.md': '# Home\n', 'a.md': '# A\n'}, BASIC)
+    assert 'navUrl: null' in (small / 'a' / 'index.html').read_text(encoding='utf-8')
+    assert not (small / 'assets' / 'sumi' / 'nav.json').exists()
+
+
+def test_serve_reuses_unchanged_pages(tmp_path):
+    """`mkdocs serve` renders again only the pages whose context changed, and keeps robots.txt."""
+    render_cache = pytest.importorskip('mkdocs.structure.render_cache')
+    output = pytest.importorskip('mkdocs.utils.output')
+    if not hasattr(render_cache.RenderCache, 'get_page'):
+        pytest.skip('needs the page cache of MkDocs NG 1.11')
+    files = {'index.md': '# Home\n', **{f'p{i}.md': f'# Page {i}\n\nText {i}.\n' for i in range(6)}}
+    for name, content in files.items():
+        (tmp_path / 'docs').mkdir(exist_ok=True)
+        (tmp_path / 'docs' / name).write_text(content, encoding='utf-8')
+    (tmp_path / 'mkdocs.yml').write_text(textwrap.dedent(BASIC), encoding='utf-8')
+    site_dir = tmp_path / 'site'
+    hits: list[str] = []
+    get_page = render_cache.RenderCache.get_page
+
+    def counting_get_page(self, key):
+        found = get_page(self, key)
+        if found is not None:
+            hits.append(key)
+        return found
+
+    def rebuild() -> None:
+        cfg = load_config(str(tmp_path / 'mkdocs.yml'), site_dir=str(site_dir))
+        cfg.plugins.on_startup(command='serve', dirty=False)
+        render_cache.active.start_build()
+        build.build(cfg, serve_url='http://127.0.0.1:8000/')
+
+    render_cache.active, output.active = render_cache.RenderCache(), output.SiteOutput()
+    try:
+        render_cache.RenderCache.get_page = counting_get_page  # type: ignore[method-assign]
+        rebuild()
+        assert hits == []
+        (tmp_path / 'docs' / 'p2.md').write_text('# Page 2\n\nOther text.\n', encoding='utf-8')
+        for reused in (6, 7):  # Every page but the edited one, then all of them.
+            hits.clear()
+            rebuild()
+            assert len(hits) == reused
+            assert (site_dir / 'robots.txt').is_file()
+        assert 'Other text.' in (site_dir / 'p2' / 'index.html').read_text(encoding='utf-8')
+    finally:
+        render_cache.RenderCache.get_page = get_page  # type: ignore[method-assign]
+        render_cache.active = output.active = None

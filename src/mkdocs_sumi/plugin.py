@@ -12,6 +12,7 @@ The theme needs this plugin. Enable both:
 from __future__ import annotations
 
 import datetime
+import hashlib
 import json
 import logging
 import os
@@ -28,7 +29,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, unquote, urlsplit
 
 import yaml
-from jinja2 import pass_context
+from jinja2 import BaseLoader, pass_context
 from markupsafe import Markup
 
 from mkdocs import utils
@@ -44,7 +45,7 @@ from mkdocs_sumi import material as material_config
 from mkdocs_sumi.i18n import STRINGS, format_date, is_rtl, og_locale, translator
 from mkdocs_sumi.icons import has_icon, icon, unknown_material_icons
 from mkdocs_sumi import material_templates
-from mkdocs_sumi.material_templates import MaterialFallbackLoader, material_t
+from mkdocs_sumi.material_templates import MaterialFallbackLoader, material_lang, material_t
 
 if TYPE_CHECKING:
     from jinja2 import Environment
@@ -612,7 +613,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         ctx['comments'] = self._comments(page, config)
         ctx['share'] = self._share(page, config, ctx['is_post'])
         ctx.update(self._seo(page, config, ctx))
-        ctx['nav_json'] = Markup(self._nav_index())
+        ctx.update(self._nav_context())
         ctx['strings_json'] = Markup(self._strings())
         context['sumi'] = ctx
         return context
@@ -657,7 +658,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
     def on_template_context(self, context: dict, *, template_name: str, config: MkDocsConfig) -> dict:
         """The 404 page has no page of its own: give it the interface strings and the page list."""
         if template_name == '404.html' and 'sumi' not in context:
-            context['sumi'] = {'nav_json': Markup(self._nav_index()), 'strings_json': Markup(self._strings())}
+            context['sumi'] = {**self._nav_context(), 'strings_json': Markup(self._strings())}
         return context
 
     def _header_link(self, item: Any, page: Page) -> dict[str, Any] | None:
@@ -960,8 +961,31 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         if self.blog_index:
             for post in sorted(self.posts, key=lambda p: p.date, reverse=True):
                 entries.append({'t': post.title, 'u': post.url, 's': translator(self.language)('blog')})
+        self._nav_entries = entries
         self._nav_json = _json_html(entries)
         return self._nav_json
+
+    def _nav_context(self) -> dict[str, Any]:
+        """The page list of the command palette, for the template.
+
+        A short list goes into every page. A long one would add the same tens or
+        hundreds of kilobytes to every page, so pages carry the first entries
+        (what the palette shows before you type) and fetch the rest from
+        `assets/sumi/nav.json` when the palette opens."""
+        full = self._nav_index()
+        entries = self._nav_entries
+        if len(entries) <= NAV_INLINE_MAX:
+            return {'nav_json': Markup(full), 'nav_url': None}
+        version = hashlib.sha256(full.encode('utf-8')).hexdigest()[:12]
+        return {'nav_json': Markup(_json_html(entries[:8])), 'nav_url': f'assets/sumi/nav.json?v={version}'}
+
+    def _write_nav(self, config: MkDocsConfig) -> None:
+        if self.nav is None:
+            return
+        self._nav_index()
+        if len(self._nav_entries) > NAV_INLINE_MAX:
+            data = json.dumps(self._nav_entries, ensure_ascii=False, separators=(',', ':'))
+            utils.write_file(data.encode('utf-8'), os.path.join(config.site_dir, 'assets', 'sumi', 'nav.json'))
 
     def _strings(self) -> str:
         t = translator(self.language)
@@ -989,16 +1013,22 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             theme._sumi_env_patched = True  # type: ignore[attr-defined]
 
     def _install(self, env: Environment) -> Environment:
-        if self.theme_dirs and env.loader is not None and not isinstance(env.loader, MaterialFallbackLoader):
+        # `mkdocs serve` (MkDocs NG 1.11+) wraps the loader to note which template
+        # files a page used, and reuses the HTML of unchanged pages only while
+        # that wrapper is the env's loader: go inside it rather than around it.
+        holder: Any = env
+        if type(env.loader).__name__ == '_RecordingLoader' and isinstance(getattr(env.loader, 'loader', None), BaseLoader):
+            holder = env.loader
+        if self.theme_dirs and holder.loader is not None and not isinstance(holder.loader, MaterialFallbackLoader):
             # Overrides written for Material (custom_dir) render without failing the build.
             own = [i for i, d in enumerate(self.theme_dirs) if os.path.abspath(d) == _THEME_DIR]
             if own:
-                env.loader = MaterialFallbackLoader(env.loader, _THEME_DIR, self.theme_dirs[:own[0]])
+                holder.loader = MaterialFallbackLoader(holder.loader, _THEME_DIR, self.theme_dirs[:own[0]])
         env.globals['icon'] = icon
         env.globals['t'] = translator(self.language)
         # Material's `lang.t()`, which overrides written for Material call without importing it.
         env.globals['sumi_material_t'] = material_t(env.globals['t'])
-        env.globals.setdefault('lang', SimpleNamespace(t=env.globals['sumi_material_t']))
+        env.globals.setdefault('lang', material_lang(env.globals['sumi_material_t']))
         env.globals['sumi_language'] = self.language
         env.globals['sumi_dir'] = 'rtl' if is_rtl(self.language) else 'ltr'
         env.globals['sumi_og_locale'] = og_locale(self.language)
@@ -1066,6 +1096,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
             if feature in used:
                 with resources.as_file(vendor.joinpath(name)) as src:
                     shutil.copytree(src, os.path.join(dest, name), dirs_exist_ok=True)
+        self._write_nav(config)
         if self.config.print.enabled and self.nav is not None:
             self._write_print(config)
         if self.blog_index and self.config.blog.feed and self.posts:
@@ -1120,7 +1151,11 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         site = config.site_url or ''
         parts = urlsplit(site)
         path = os.path.join(config.site_dir, 'robots.txt')
-        if not parts.netloc or parts.path.strip('/') or os.path.exists(path):
+        # The site's own robots.txt is a file of the build; one on disk may be
+        # ours from the previous rebuild of `mkdocs serve`.
+        files = getattr(self, 'files', None)
+        has_own = files.get_file_from_path('robots.txt') is not None if files is not None else os.path.exists(path)
+        if not parts.netloc or parts.path.strip('/') or has_own:
             return
         root = site.rstrip('/') + '/'
         maps = [root + 'sitemap.xml']
@@ -1341,6 +1376,11 @@ def _field_entries(html: str) -> list[dict[str, str]]:
 
 def _strip_tags(html: str) -> str:
     return re.sub(r'<[^>]+>', '', html)
+
+
+# Above this many entries, the palette's page list is fetched from a file
+# instead of being written into every page.
+NAV_INLINE_MAX = 200
 
 
 def _json_html(data: Any) -> str:

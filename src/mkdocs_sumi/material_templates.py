@@ -62,6 +62,14 @@ def material_t(translate: Callable[[str], str]) -> Callable[[str], str]:
     return t
 
 
+def material_lang(t: Callable[[str], str]) -> type:
+    """Material's `lang` template global, whose `lang.t(key)` is `t`.
+
+    A class rather than an object, so that `mkdocs serve` sees the same global in
+    every rebuild and keeps reusing the HTML of unchanged pages."""
+    return type('MaterialLang', (), {'t': staticmethod(t), '__module__': __name__})
+
+
 class MaterialFallbackLoader(BaseLoader):
     def __init__(self, loader: BaseLoader, theme_dir: str, custom_dirs: list[str]):
         self.loader = loader
