@@ -53,7 +53,7 @@ sections:
 
 | 类型 | 键 | 说明 |
 | --- | --- | --- |
-| `features` | `items`、`columns` | 功能网格，每项有 `icon`、`title`、`text` 和可选的 `link`。标签、清单和按钮见[产品卡片](#product-cards)。 |
+| `features` | `items`、`columns` | 功能网格，每项有 `icon`、`title`、`text` 和可选的 `link`。带 `link` 的卡片整张都可以点，`text` 里的链接照常可用；`more` 在箭头旁加一个文字标签。标签、清单和按钮见[产品卡片](#product-cards)。 |
 | `split` | `bullets`、`actions`、`code` 或 `image` 或 `markdown`、`reverse` | 一侧是文字，另一侧是插图。 |
 | `stats` | `items` | 醒目的数字：`value`、`label` 和可选的 `link`。 |
 | `steps` | `items` | 带编号的步骤：`title` 和 `text`。 |

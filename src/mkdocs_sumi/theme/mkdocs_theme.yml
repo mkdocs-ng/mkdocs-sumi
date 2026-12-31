@@ -26,7 +26,9 @@ favicon: null
 social_image: null
 # Mark-up for the header brand, e.g. "MkDocs<b>ng</b>"; defaults to site_name.
 brand: null
-# Text or HTML for a dismissible bar above the header.
+# A bar above the header: Markdown or HTML, or {text, id, tone, icon, dismissible}. `tone` is
+# accent or warning; a reader who closed the bar sees it again when the text (or `id`) changes.
+# A page can set its own with `announcement:` in its front matter, or `false` for none.
 announcement: null
 # Links in the header beside the brand: [{text, link, match}]. Phones list them in the menu.
 header_links: []
@@ -47,10 +49,14 @@ view_transitions: true
 # On a multi-language site, show a translated page side by side with this one.
 bilingual_view: true
 # On a multi-language site, offer a reader the page in the language their browser prefers,
-# when it has been translated: a bar under the header, never a redirect.
+# when it has been translated: a bar above the header, never a redirect. `home` offers it on
+# the home page only.
 language_suggest: true
 # Versions: "mike" reads the versions.json written by mike.
 version_provider: null
+# Tell the reader of an old version that a newer one exists. A page can set
+# `version_banner: false`, and so can one entry of `versions` with `banner: false`.
+version_banner: true
 # Ask search engines to leave every page out (for a preview or an internal site). A page can
 # set `noindex: true` (or `false`) in its front matter. Pages left out are not in sitemap.xml.
 noindex: false

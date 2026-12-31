@@ -67,6 +67,21 @@ theme:
 
 旧版本的页面会把最新版本的同一页作为 canonical 地址，也不会进 `sitemap.xml`，搜索引擎会把读者带到当前文档。用 mike 时，它自己的 `canonical_version` 设置有同样的效果。
 
+### 旧版本提示 {#old-version-notice}
+
+除最新版本外，每个版本的页眉上方都有一行提示，说明有更新的版本并给出链接。仍在维护的版本，比如长期支持版，不该带这条提示：在它的条目里加 `banner: false`。
+
+```yaml title="mkdocs.yml"
+theme:
+  name: sumi
+  versions:
+    - {title: "3.0", path: ""}
+    - {title: "2.0 LTS", path: v2.0/, banner: false}
+    - {title: "1.0", path: v1.0/}
+```
+
+在页面的 front matter 里写 `version_banner: false`，这一页不显示提示；`theme.version_banner: false` 让整个站点都不显示，用 mike 时也一样。想改提示的文字，填写 [`outdated` 块](overrides.md#extending-blocks)。
+
 ## 语言 {#languages}
 
 在多语言站点上，页眉会显示语言菜单，命令面板也会为每种语言加一条“切换语言：……”命令。使用 MkDocs NG 1.11 或更高版本时，把各语言列在 `languages` 下，菜单就会把每个页面链接到其他语言中的同一页面；见[语言](i18n.md#multilingual-sites)。

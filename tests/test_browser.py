@@ -832,3 +832,27 @@ def test_palette_fetches_a_long_page_list(tmp_path, page, monkeypatch):
         assert page.errors == []
     finally:
         server.shutdown()
+
+
+def test_notices_stack_above_the_header_and_stay_closed(base_url, browser):
+    url, _ = base_url
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='zh-CN')
+    pg = ctx.new_page()
+    pg.goto(url + 'docs/')
+    ann, bar, head = pg.locator('.sumi-announce'), pg.locator('.sumi-lang-suggest[data-lang="zh"]'), pg.locator('.sumi-header')
+    sync_api.expect(ann).to_be_visible()
+    sync_api.expect(bar).to_be_visible()
+    assert ann.bounding_box()['y'] < bar.bounding_box()['y'] < head.bounding_box()['y']
+    # The offer is one sentence, and the name of the language is its link.
+    assert bar.locator('a[data-lang-link]').inner_text() == '简体中文'
+    ann.locator('.sumi-announce-close').click()
+    sync_api.expect(ann).to_be_hidden()
+    # The next page hides the closed bar by itself, before sumi.js runs, so it never flashes.
+    pg.route('**/assets/js/sumi.js*', lambda route: route.abort())
+    pg.goto(url + 'docs/write/callouts/')
+    assert not pg.locator('.sumi-announce').is_visible()
+    bar = pg.locator('.sumi-lang-suggest[data-lang="zh"]')
+    sync_api.expect(bar).to_be_visible()
+    bar.locator('a[data-lang-link]').click()
+    pg.wait_for_url('**/zh/docs/write/callouts/')
+    ctx.close()

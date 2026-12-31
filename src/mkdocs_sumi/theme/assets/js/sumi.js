@@ -107,11 +107,11 @@
   $$('[data-mod]').forEach(function (k) { k.textContent = isMac ? '⌘ K' : 'Ctrl K'; });
 
   /* ── Announcement ──────────────────────────────────────────────────── */
+  // The page itself hides a closed bar before its first paint (base.html).
   var ann = $('.sumi-announce');
-  if (ann) {
-    var key = 'announce.' + (ann.dataset.key || '');
-    if (store.get(key)) ann.hidden = true;
-    $('.sumi-announce-close', ann).addEventListener('click', function () { ann.hidden = true; store.set(key, '1'); });
+  var annClose = ann && $('.sumi-announce-close', ann);
+  if (annClose) {
+    annClose.addEventListener('click', function () { ann.hidden = true; store.set('announce.' + (ann.dataset.key || ''), '1'); });
   }
 
   /* ── Menus ─────────────────────────────────────────────────────────── */
@@ -485,33 +485,18 @@
   }
 
   /* ── Language suggestion: the page in the language the reader prefers ─ */
-  // A language the reader picked from the menu counts first, then the
-  // browser's own list. Nothing happens if the page is already in the first
-  // of those that the site has; closing the bar keeps it away for a year.
+  // The page shows the bar itself, before its first paint (base.html). A
+  // language the reader picks from the menu or the bar is remembered, and
+  // closing the bar keeps it away for a year.
   $$('[data-lang-link]').forEach(function (a) {
     a.addEventListener('click', function () { store.set('lang', a.getAttribute('hreflang') || ''); });
   });
-  var suggestBars = $$('.sumi-lang-suggest');
-  if (suggestBars.length && !(Date.now() - (+store.get('lang-suggest-off') || 0) < 365 * 864e5)) {
-    var norm = function (code) { return String(code || '').toLowerCase().replace('_', '-'); };
-    var primary = function (code) { return norm(code).split('-')[0]; };
-    var here = norm(root.lang);
-    var prefs = [store.get('lang')].concat(navigator.languages || [navigator.language]).filter(Boolean);
-    var offer = null;
-    for (var pi = 0; pi < prefs.length && !offer; pi++) {
-      var pref = norm(prefs[pi]);
-      if (pref === here || primary(pref) === primary(here)) break;
-      offer = suggestBars.filter(function (b) { return norm(b.dataset.lang) === pref; })[0] ||
-        suggestBars.filter(function (b) { return primary(b.dataset.lang) === primary(pref); })[0] || null;
-    }
-    if (offer) {
-      offer.hidden = false;
-      $('.sumi-lang-suggest-close', offer).addEventListener('click', function () {
-        offer.hidden = true;
-        store.set('lang-suggest-off', String(Date.now()));
-      });
-    }
-  }
+  $$('.sumi-lang-suggest').forEach(function (bar) {
+    $('.sumi-lang-suggest-close', bar).addEventListener('click', function () {
+      bar.hidden = true;
+      store.set('lang-suggest-off', String(Date.now()));
+    });
+  });
 
   // QR codes are <details>: one open at a time, closed by Escape or a click elsewhere.
   var qrs = $$('.sumi-share-qr');
@@ -1064,6 +1049,8 @@
       var latest = versions[0];
       if (cur !== latest && (latest.aliases || []).indexOf(here) < 0) {
         var banner = $('.sumi-version-banner');
+        // `theme.version_banner: false` leaves the banner out.
+        if (!banner) { S.versionList = versions; return; }
         // A site's own `outdated` block wins over the default text.
         if (!banner.innerHTML.trim()) banner.innerHTML = esc(t('old_version')) + ' <a href="' + esc(new URL((latest.aliases && latest.aliases[0] || latest.version) + '/', siteRoot).href) + '">' + esc(t('go_latest')) + '</a>';
         banner.hidden = false;

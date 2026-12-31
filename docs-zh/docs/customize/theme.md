@@ -12,7 +12,7 @@ theme:
   palette: auto
   accent: indigo
   logo: assets/logo.svg
-  announcement: 'Sumi 0.1 发布了，<a href="blog/">阅读文章</a>'
+  announcement: 'Sumi 0.1 发布了，[阅读文章](blog/)'
 ```
 
 ## 选项 {#options}
@@ -28,7 +28,7 @@ theme:
 | `favicon` | string | | `docs/` 中用于浏览器标签页的图片。 |
 | `social_image` | string | | 页面分享到 X、Slack、Mastodon 等平台时显示的预览图：`docs/` 中的一张图片（约 1200×630，需要 `site_url`），或者一个完整 URL。页面可以在 front matter 中用 `image:` 指定自己的预览图。 |
 | `brand` | string | `site_name` | 页眉品牌名的 HTML，例如 `"MkDocs<b>ng</b>"`。 |
-| `announcement` | string | | 页眉上方可关闭的公告栏的 HTML。读者关闭旧公告后，新的公告仍会显示。 |
+| `announcement` | string 或 mapping | | 页眉上方的公告栏，用 Markdown 或 HTML 写。读者关闭旧公告后，新的公告仍会显示。见[公告栏](#announcement)。 |
 | `header_links` | list | | 页眉中品牌名旁边的链接，例如文档、价格、博客。见[页眉链接与按钮](#header-links-and-button)。 |
 | `header_button` | mapping | | 页眉末尾的按钮，例如“开始使用”：`text` 和 `link`。见[页眉链接与按钮](#header-links-and-button)。 |
 | `navigation_tabs` | boolean 或 `always` | `true` | 在页眉中把顶层章节显示为标签。设为 `false` 时，整个导航都放在侧边栏中。设为 `always` 时，即使导航没有章节，也把顶层页面和链接显示为标签，适合只有几个页面的站点。 |
@@ -36,8 +36,9 @@ theme:
 | `hide` | list | `[]` | 在每个页面上隐藏的部分：`toc`、`sidebar`、`breadcrumbs`、`actions`、`pager`、`footer`、`feedback`、`comments`、`share`。 |
 | `version_provider` | string | | 设为 `mike` 显示版本菜单。见[导航](navigation.md#versions)。 |
 | `versions` | list | | 放在站点文件夹里的各个版本，最新的在前：`title` 和 `path`。见[导航](navigation.md#versions-in-folders)。 |
+| `version_banner` | boolean | `true` | 在旧版本上提示读者有更新的版本。见[导航](navigation.md#old-version-notice)。 |
 | `bilingual_view` | boolean | `true` | 多语言站点上，提供页面与译文并排阅读的双语对照视图。见[语言](i18n.md#bilingual-view)。 |
-| `language_suggest` | boolean | `true` | 多语言站点上，向读者推荐其浏览器首选语言的译文。见[语言](i18n.md#language-suggestion)。 |
+| `language_suggest` | boolean 或 `home` | `true` | 多语言站点上，向读者推荐其浏览器首选语言的译文。`home` 只在首页推荐。见[语言](i18n.md#language-suggestion)。 |
 | `noindex` | boolean | `false` | 让搜索引擎不收录所有页面，适合预览站或内部站点。见[搜索引擎](#search-engines)。 |
 | `comments` | mapping | | 文档页和博客文章下方的 Giscus 评论。见[评论](../run/comments.md)。 |
 | `share` | list | `[]` | 博客文章下方的分享按钮：`x`、`bluesky`、`mastodon`、`linkedin`、`hackernews`、`reddit`、`wechat`（二维码）、`copy` 等。见[博客](../pages/blog.md#share-links)。 |
@@ -87,11 +88,46 @@ theme:
 | `template` | `landing.html`、`blog.html` 或 `releases.html`。见[页面类型](../pages/landing.md)。 |
 | `description` | 用于 `<meta name="description">`、链接预览、卡片和博客首页。 |
 | `noindex` | `true` 让搜索引擎不收录本页；主题选项打开时，`false` 让本页仍被收录。 |
-| `language_suggest` | `false` 关闭本页的[语言推荐](i18n.md#language-suggestion)。 |
+| `language_suggest` | `false` 关闭本页的[语言推荐](i18n.md#language-suggestion)；站点设为只在首页推荐时，`true` 让本页也推荐。 |
+| `announcement` | 本页自己的[公告](#announcement)，代替站点的公告；`false` 表示不显示。 |
+| `version_banner` | `false` 不在本页显示[旧版本提示](navigation.md#old-version-notice)。 |
 | `subtitle` | 页面标题下方的一行副标题，例如“首次答复免费 · 书面答复”。支持行内 Markdown。 |
 | `style` | 本页的[风格预设](styles.md)，比如在文档站里给一篇长文用 `paper`。 |
 | `status` | 显示在侧栏页面名旁边和标题上方的标签：`new`、`updated`、`beta`、`experimental`、`deprecated`，或你自己起的名字。见[页面状态](navigation.md#page-status)。 |
 {.fields}
+
+## 公告栏 {#announcement}
+
+`announcement` 在页眉上方放一行字：新版本、活动、维护窗口。用 Markdown 或 HTML 写。链接相对站点根目录，和 `nav` 条目一样。
+
+```yaml title="mkdocs.yml"
+theme:
+  announcement: '**Sumi 1.0** 发布了，[查看更新说明](releases/)'
+```
+
+读者可以关掉公告栏，之后每个页面都不再显示，直到公告内容变了。需要更多控制时，写成映射：
+
+```yaml title="mkdocs.yml"
+theme:
+  announcement:
+    text: '**周六** 02:00 UTC 停机维护。[查看状态](https://status.example.com)'
+    tone: warning
+    icon: triangle-alert
+    dismissible: false
+```
+
+| 键 | 说明 |
+| --- | --- |
+| `text` | 公告内容，Markdown 或 HTML。 |
+| `tone` | `accent` 用强调色给公告栏上一层淡色，`warning` 用琥珀色。不写时是本站这样的墨色条。 |
+| `icon` | 文字前的[图标](../write/keys-icons.md#icons)，比如 `megaphone`。 |
+| `id` | 这条公告的名字。关掉公告的读者，在 `id` 变了之后会再次看到；没有 `id` 时，以文字是否变化为准。改个错别字又不想让公告重新出现，就用它。 |
+| `dismissible` | `false` 去掉关闭按钮，用于每位读者都必须看到的通知。 |
+{.fields}
+
+页面可以在 front matter 里用 `announcement:` 显示自己的公告，写字符串或同样的映射；`announcement: false` 表示本页不显示。在[多语言站点](i18n.md#multilingual-sites)上，在每种语言下分别设置 `theme.announcement`。
+
+公告、[旧版本提示](navigation.md#old-version-notice)和[语言推荐](i18n.md#language-suggestion)按这个顺序叠放在页眉上方，随页面滚走，页眉留在原处。显示哪几条在页面第一次绘制之前就定好了，所以关掉的公告不会闪一下。
 
 ## 搜索引擎 {#search-engines}
 

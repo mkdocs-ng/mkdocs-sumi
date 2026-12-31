@@ -898,11 +898,15 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         """Translations of this page that sumi.js offers a reader whose browser prefers their language.
 
         Each one carries its message in its own language, since the reader it
-        is for may not read this one. `theme.language_suggest: false` or
-        `language_suggest: false` in front matter turns the bar off.
+        is for may not read this one: one sentence, whose link is the name of
+        the language. `theme.language_suggest` is `true`, `false` or `home`
+        (the home page only); `language_suggest` in front matter decides for
+        one page.
         """
-        if (not i18n or i18n.get('fallback') or config.theme.get('language_suggest') is False
-                or page.meta.get('language_suggest') is False):
+        if not i18n or i18n.get('fallback'):
+            return []
+        site, own = config.theme.get('language_suggest'), page.meta.get('language_suggest')
+        if own is False or (own is not True and (site is False or (site == 'home' and not page.is_homepage))):
             return []
         out = []
         for lang in i18n.get('languages') or []:
@@ -910,8 +914,9 @@ class SumiPlugin(BasePlugin[SumiConfig]):
                 continue
             if page.file.src_uri in self._translated_pages(config, lang['code']):
                 t = translator(lang['code'])
-                out.append({'lang': lang['code'], 'link': lang['link'],
-                            'text': t('lang_suggest', name=lang['name']), 'action': t('lang_switch', name=lang['name'])})
+                before, _, after = t('lang_suggest', name='\0').partition('\0')
+                out.append({'lang': lang['code'], 'link': lang['link'], 'name': lang['name'],
+                            'before': before, 'after': after, 'action': t('lang_switch', name=lang['name'])})
         return out
 
     def _translated_pages(self, config: MkDocsConfig, code: str) -> set[str]:
@@ -1036,6 +1041,7 @@ class SumiPlugin(BasePlugin[SumiConfig]):
         env.filters['sumi_md'] = _inline_markdown
         env.filters['sumi_strip_tags'] = lambda s: Markup(_TAG_RE.sub('', str(s or ''))).unescape()
         env.filters['sumi_links'] = _site_links
+        env.filters['sumi_announcement'] = _announcement
         return env
 
     def _releases(self, page: Page, config: MkDocsConfig) -> list[dict[str, Any]]:
@@ -1229,6 +1235,32 @@ def _site_links(context: Any, html: Any) -> Markup:
         return f'{m.group(1)}{base}{url}{m.group(3)}'
 
     return Markup(re.sub(r'(\b(?:href|src)=")([^"]*)(")', sub, str(html or '')))
+
+
+_ANNOUNCEMENT_TONES = ('accent', 'warning')
+
+
+def _announcement(value: Any) -> dict[str, Any] | None:
+    """`theme.announcement`, or `announcement` in a page's front matter, ready for the bar.
+
+    A string is the message, in Markdown or HTML. A mapping also takes `id`
+    (a reader who closed the bar sees it again when the id changes), `tone`
+    (`accent` or `warning`), `icon` and `dismissible`. Anything empty, and
+    `false`, means no bar.
+    """
+    options = value if isinstance(value, dict) else {'text': value}
+    text = options.get('text')
+    if not text or not isinstance(text, str) or not text.strip():
+        return None
+    tone = options.get('tone')
+    icon_name = options.get('icon')
+    return {
+        'html': _inline_markdown(text),
+        'id': str(options['id']) if options.get('id') not in (None, '') else None,
+        'tone': tone if tone in _ANNOUNCEMENT_TONES else None,
+        'icon': icon_name if isinstance(icon_name, str) and has_icon(icon_name) else None,
+        'dismissible': options.get('dismissible') is not False,
+    }
 
 
 _GITHUB_REPO_RE = re.compile(r'^https?://(?:www\.)?github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?$')

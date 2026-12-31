@@ -53,7 +53,7 @@ Every entry in `sections` has a `type` and optional `eyebrow`, `title`, `text`, 
 
 | Type | Keys | Description |
 | --- | --- | --- |
-| `features` | `items`, `columns` | A grid of features, each with `icon`, `title`, `text` and an optional `link`. See [Product cards](#product-cards) for badges, check lists and buttons. |
+| `features` | `items`, `columns` | A grid of features, each with `icon`, `title`, `text` and an optional `link`. A card with a `link` is clickable all over, and links inside its `text` still work; `more` adds a label beside its arrow. See [Product cards](#product-cards) for badges, check lists and buttons. |
 | `split` | `bullets`, `actions`, `code` or `image` or `markdown`, `reverse` | Text on one side, an illustration on the other. |
 | `stats` | `items` | Big numbers: `value`, `label` and an optional `link`. |
 | `steps` | `items` | A numbered sequence: `title` and `text`. |

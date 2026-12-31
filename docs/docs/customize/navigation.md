@@ -67,6 +67,21 @@ theme:
 
 Pages of the older versions name the same page of the latest version as their canonical address and are left out of `sitemap.xml`, so search engines send readers to the current docs. With mike, its own `canonical_version` setting does the same.
 
+### Old-version notice
+
+On every version but the latest, a line above the header says that a newer one exists and links to it. A version that is still supported, such as a long-term support release, should not carry it: add `banner: false` to its entry.
+
+```yaml title="mkdocs.yml"
+theme:
+  name: sumi
+  versions:
+    - {title: "3.0", path: ""}
+    - {title: "2.0 LTS", path: v2.0/, banner: false}
+    - {title: "1.0", path: v1.0/}
+```
+
+`version_banner: false` in a page's front matter leaves the notice out on that page, and `theme.version_banner: false` on the whole site, with mike too. To change the words, fill the [`outdated` block](overrides.md#extending-blocks).
+
 ## Languages
 
 On a site with several languages, the header shows a language menu, and the command palette gets a *Switch to …* command for each language. With MkDocs NG 1.11 or later, list the languages under `languages` and the menu links each page to the same page in the other languages; see [Languages](i18n.md#multilingual-sites).
