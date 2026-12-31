@@ -142,32 +142,66 @@
 </head>
 <body>
   <a class="sumi-skip" href="#content">{{ t('skip_to_content') }}</a>
-  {#- `announce` and `outdated` are Material's block names, so a Material `main.html` override keeps working. -#}
+  {#- Notices sit in one stack above the header: the announcement, the old-version note and the
+      offer of a translation. `announce` and `outdated` are Material's block names, so a Material
+      `main.html` override keeps working. -#}
+  {%- set ann_src = page.meta.announcement if page and page.meta and page.meta.announcement is defined else theme.announcement %}
+  {%- if ann_src %}{% set ann = ann_src | sumi_announcement %}{% endif %}
   {%- set announce = self.announce() | trim %}
+  {%- set ver_banner = theme.version_banner is not sameas false and not (page and page.meta and page.meta.version_banner is sameas false) %}
+  <div class="sumi-notices">
   {%- if announce %}
-  <div class="sumi-announce" data-key="{{ announce | striptags | trim | truncate(40, True, '') }}">
-    <div class="sumi-announce-inner">{% block announce %}{% if theme.announcement %}{{ theme.announcement | sumi_links }}{% endif %}{% endblock %}</div>
+  <div class="sumi-announce{% if ann and ann.tone %} sumi-announce--{{ ann.tone }}{% endif %}" data-key="{{ ann.id if ann and ann.id else announce | striptags | trim | truncate(40, True, '') }}">
+    <div class="sumi-announce-inner">{% if ann and ann.icon %}{{ icon(ann.icon) }}{% endif %}{% block announce %}{% if ann %}{{ ann.html | sumi_links }}{% endif %}{% endblock %}</div>
+    {%- if not ann or ann.dismissible %}
     <button class="sumi-icon-btn sumi-announce-close" type="button" aria-label="{{ t('close') }}">{{ icon('x') }}</button>
+    {%- endif %}
   </div>
   {%- endif %}
-  {%- block header %}{% include "partials/header.html" %}{% endblock %}
   {%- set outdated = self.outdated() | trim %}
   {%- if versions and vns.current is not sameas versions[0] %}
+  {%- if ver_banner and vns.current.banner is not sameas false %}
   <div class="sumi-version-banner">{% if outdated %}{{ outdated }}{% else %}{{ t('old_version') }} <a href="{{ (versions[0].path or './') | url }}">{{ t('go_latest') }}</a>{% endif %}</div>
-  {%- else %}
+  {%- endif %}
+  {%- elif ver_banner %}
   {#- With `version_provider: mike`, sumi.js shows this on an old version; empty, it writes the default text. -#}
   <div class="sumi-version-banner" hidden>{% block outdated %}{% endblock %}</div>
   {%- endif %}
   {%- if sumi.suggest %}
-  {#- Shown by sumi.js when the reader's browser prefers one of these languages over this one. -#}
+  {#- One is shown when the reader's browser prefers its language over this page's. -#}
   {%- for s in sumi.suggest %}
   <div class="sumi-lang-suggest" data-lang="{{ s.lang }}" lang="{{ s.lang | replace('_', '-') }}" hidden>
-    <span class="sumi-lang-suggest-text">{{ icon('languages') }}{{ s.text }}</span>
-    <a class="sumi-lang-suggest-go" href="{{ s.link | url }}" hreflang="{{ s.lang }}" data-lang-link>{{ s.action }}{{ icon('arrow-right') }}</a>
+    <span class="sumi-lang-suggest-text">{{ icon('languages') }}<span>{{ s.before }}<a href="{{ s.link | url }}" hreflang="{{ s.lang }}" title="{{ s.action }}" data-lang-link>{{ s.name }}</a>{{ s.after }}</span></span>
     <button class="sumi-icon-btn sumi-lang-suggest-close" type="button" aria-label="{{ t('close') }}">{{ icon('x') }}</button>
   </div>
   {%- endfor %}
   {%- endif %}
+  </div>
+  {%- if (announce and (not ann or ann.dismissible)) or sumi.suggest %}
+  {#- Before the first paint, so a closed announcement never flashes and the header does not jump. -#}
+  <script>
+    (function () {
+      var q = function (s) { return [].slice.call(document.querySelectorAll(s)); };
+      var get = function (k) { try { return localStorage.getItem('sumi.' + k); } catch (e) { return null; } };
+      q('.sumi-announce').forEach(function (a) { if (get('announce.' + (a.dataset.key || ''))) a.hidden = true; });
+      var bars = q('.sumi-lang-suggest');
+      if (!bars.length || Date.now() - (+get('lang-suggest-off') || 0) < 365 * 864e5) return;
+      var norm = function (c) { return String(c || '').toLowerCase().replace('_', '-'); };
+      var main = function (c) { return norm(c).split('-')[0]; };
+      var here = norm(document.documentElement.lang);
+      // A language the reader picked from the menu counts first, then the browser's own list.
+      var prefs = [get('lang')].concat(navigator.languages || [navigator.language]).filter(Boolean);
+      for (var i = 0; i < prefs.length; i++) {
+        var p = norm(prefs[i]);
+        if (p === here || main(p) === main(here)) return;
+        var bar = bars.filter(function (b) { return norm(b.dataset.lang) === p; })[0] ||
+          bars.filter(function (b) { return main(b.dataset.lang) === main(p); })[0];
+        if (bar) { bar.hidden = false; return; }
+      }
+    })();
+  </script>
+  {%- endif %}
+  {%- block header %}{% include "partials/header.html" %}{% endblock %}
   {%- block layout %}
   <div class="sumi-shell{% if not side_items %} sumi-shell--no-side{% endif %}{% if not show_toc %} sumi-shell--no-toc{% endif %}">
     {%- include "partials/sidebar.html" %}

@@ -262,12 +262,26 @@ button { font: inherit; color: inherit; }
 .sumi-menu-list .sumi-icon { width: 16px; height: 16px; color: var(--sumi-fg-3); }
 .sumi-menu-list [aria-current="true"] { color: var(--sumi-accent-ink); font-weight: 600; }
 
-/* ── Announcement ──────────────────────────────────────────────────────── */
-.sumi-announce { position: relative; background: var(--sumi-fg); color: var(--sumi-bg); font-size: 14px; }
-.sumi-announce-inner { max-width: var(--sumi-shell-w); margin: 0 auto; padding: 8px 56px; text-align: center; }
+/* ── Notices: one stack above the header ──────────────────────────────── */
+/* The announcement, the old-version note and the offer of a translation. */
+.sumi-notices { font-size: 14px; line-height: 1.5; }
+.sumi-announce { position: relative; background: var(--sumi-fg); color: var(--sumi-bg); }
+.sumi-announce-inner { max-width: var(--sumi-shell-w); margin: 0 auto; padding: 8px 56px; text-align: center; text-wrap: balance; }
+.sumi-announce-inner > .sumi-icon { width: 16px; height: 16px; margin-inline-end: 8px; vertical-align: -3px; }
 .sumi-announce a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.sumi-announce code { padding: .1em .35em; border-radius: 4px; background: rgba(127, 127, 127, .28); font: 500 .9em var(--sumi-font-mono); }
 .sumi-announce-close { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; color: inherit; width: 30px; height: 30px; }
 .sumi-announce-close:hover { background: rgba(127, 127, 127, .25); color: inherit; }
+/* `tone: accent` and `tone: warning`: a tint of the page instead of the ink bar. */
+.sumi-announce--accent, .sumi-announce--warning {
+  --tone: var(--sumi-accent); color: var(--sumi-fg);
+  background: color-mix(in srgb, var(--tone) 8%, var(--sumi-bg)); border-bottom: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
+}
+.sumi-announce--warning { --tone: var(--c-warning); background: color-mix(in srgb, var(--tone) 13%, var(--sumi-bg)); }
+.sumi-announce--accent a { color: var(--sumi-accent-ink); font-weight: 600; }
+.sumi-announce--warning a { font-weight: 600; }
+:is(.sumi-announce--accent, .sumi-announce--warning) .sumi-announce-inner > .sumi-icon { color: var(--tone); }
+:is(.sumi-announce--accent, .sumi-announce--warning) .sumi-announce-close { color: var(--sumi-fg-3); }
 
 /* ── Header ─────────────────────────────────────────────────────────────── */
 .sumi-header {
@@ -1193,24 +1207,22 @@ dialog { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .sumi-to-top { transition: none; } }
 
 /* Version banner */
-.sumi-version-banner { padding: 10px 20px; background: color-mix(in srgb, var(--c-warning) 13%, var(--sumi-bg)); border-bottom: 1px solid color-mix(in srgb, var(--c-warning) 30%, transparent); text-align: center; font-size: 14px; }
+.sumi-version-banner { padding: 8px 20px; background: color-mix(in srgb, var(--c-warning) 13%, var(--sumi-bg)); border-bottom: 1px solid color-mix(in srgb, var(--c-warning) 30%, transparent); text-align: center; text-wrap: balance; }
 .sumi-version-banner a { font-weight: 600; }
-/* Offer of a translation in the reader's language (theme.language_suggest). */
+/* Offer of a translation in the reader's language (theme.language_suggest):
+   one sentence, whose link is the name of the language. */
 .sumi-lang-suggest {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px; position: relative;
-  padding: 9px 56px; border-bottom: 1px solid var(--sumi-line); font-size: 14px; color: var(--sumi-fg-2);
+  display: flex; align-items: center; justify-content: center; position: relative;
+  padding: 8px 56px; border-bottom: 1px solid var(--sumi-line); color: var(--sumi-fg-2);
   background: color-mix(in srgb, var(--sumi-accent) 6%, var(--sumi-bg));
 }
 .sumi-lang-suggest[hidden] { display: none; }
 .sumi-lang-suggest-text { display: inline-flex; align-items: center; gap: 8px; }
 .sumi-lang-suggest-text .sumi-icon { width: 16px; height: 16px; color: var(--sumi-accent); flex: none; }
-.sumi-lang-suggest-go { display: inline-flex; align-items: center; gap: 4px; color: var(--sumi-accent-ink); font-weight: 600; text-decoration: none; }
-.sumi-lang-suggest-go:hover { text-decoration: underline; text-underline-offset: 3px; }
-.sumi-lang-suggest-go .sumi-icon { width: 15px; height: 15px; transition: translate .15s; }
-.sumi-lang-suggest-go:hover .sumi-icon { translate: 2px 0; }
-[dir="rtl"] .sumi-lang-suggest-go .sumi-icon { scale: -1 1; }
+.sumi-lang-suggest a { color: var(--sumi-accent-ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.sumi-lang-suggest a:hover { text-decoration-thickness: 2px; }
 .sumi-lang-suggest-close { position: absolute; inset-inline-end: 10px; top: 50%; translate: 0 -50%; width: 30px; height: 30px; }
-@media (max-width: 640px) { .sumi-lang-suggest { justify-content: flex-start; padding-inline: 16px 48px; font-size: 13.5px; } }
+@media (max-width: 640px) { .sumi-lang-suggest { justify-content: flex-start; padding-inline: 16px 48px; } }
 
 /* ── 404 ────────────────────────────────────────────────────────────────── */
 .sumi-404 { display: grid; place-items: center; min-height: 60vh; text-align: center; }
@@ -1445,7 +1457,15 @@ dialog { color: inherit; }
 .sumi-land-lead { margin: 0; color: var(--sumi-fg-2); font-size: 1.12rem; line-height: 1.65; }
 .sumi-features { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--sumi-line); border-radius: 16px; background: var(--sumi-line); }
 .sumi-feature { display: flex; flex-direction: column; padding: 28px 26px 26px; background: var(--sumi-bg-elev); color: var(--sumi-fg-2); text-decoration: none; transition: background .15s; }
-a.sumi-feature:hover { background: color-mix(in srgb, var(--sumi-bg-elev) 85%, var(--sumi-bg-soft)); color: var(--sumi-fg-2); }
+/* A linked card: its title is the link, stretched over the whole card; links in its text stay on top. */
+.sumi-feature--link { position: relative; }
+.sumi-feature--link:hover { background: color-mix(in srgb, var(--sumi-bg-elev) 85%, var(--sumi-bg-soft)); }
+.sumi-feature-link, .sumi-feature-link:hover { color: inherit; text-decoration: none; }
+.sumi-feature-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.sumi-feature-link:focus-visible { outline: none; }
+.sumi-feature-link:focus-visible::after { outline: 2px solid var(--sumi-accent); outline-offset: -2px; }
+.sumi-features--cards .sumi-feature-link::after { border-radius: 16px; }
+.sumi-feature--link :is(p, li, .sumi-feature-meta, .sumi-land-badges) a { position: relative; z-index: 1; }
 .sumi-feature-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 18px; border-radius: 10px; background: color-mix(in srgb, var(--sumi-accent) 10%, transparent); color: var(--sumi-accent); }
 .sumi-feature-icon .sumi-icon { width: 21px; height: 21px; }
 .sumi-feature h3 { margin: 0 0 8px; color: var(--sumi-fg); font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
@@ -1453,7 +1473,7 @@ a.sumi-feature:hover { background: color-mix(in srgb, var(--sumi-bg-elev) 85%, v
 .sumi-feature p code { padding: .1em .35em; border-radius: 4px; background: var(--sumi-code-inline); font: 500 .88em var(--sumi-font-mono); color: var(--sumi-fg); }
 .sumi-feature-more { display: inline-flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 16px; color: var(--sumi-accent); font-size: 14px; font-weight: 600; }
 .sumi-feature-more .sumi-icon { width: 15px; height: 15px; transition: transform .15s; }
-a.sumi-feature:hover .sumi-feature-more .sumi-icon { transform: translateX(3px); }
+.sumi-feature--link:hover .sumi-feature-more .sumi-icon { transform: translateX(3px); }
 .sumi-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 64px; }
 .sumi-split--reverse .sumi-split-copy { order: 2; }
 .sumi-split .sumi-land-head { margin-bottom: 24px; }
@@ -1471,8 +1491,10 @@ a.sumi-feature:hover .sumi-feature-more .sumi-icon { transform: translateX(3px);
 @media (max-width: 600px) {
   .sumi-hero .sumi-actions-row > .sumi-btn { flex: 1 1 100%; justify-content: center; }
   .sumi-eyebrow { gap: 8px; font-size: 11.5px; letter-spacing: .06em; }
-  .sumi-announce { font-size: 13px; }
+  .sumi-notices { font-size: 13px; }
   .sumi-announce-inner { padding: 6px 44px; }
+  .sumi-version-banner { padding: 6px 16px; }
+  .sumi-lang-suggest { padding-block: 6px; }
 }
 @media (max-width: 600px) { .sumi-stats > div { flex-basis: calc(50% - 1px); padding: 20px; } .sumi-stats dd { font-size: 1.9rem; } .sumi-steplist { grid-template-columns: 1fr 1fr; gap: 22px; } }
 .sumi-steplist { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; counter-reset: land; }
@@ -1756,7 +1778,7 @@ a.sumi-sidebar-title.is-current { color: var(--sumi-accent-ink); }
 [dir="rtl"] .sumi-pager .sumi-icon, [dir="rtl"] .sumi-back .sumi-icon, [dir="rtl"] .sumi-crumb-sep,
 [dir="rtl"] .sumi-btn-arrow, [dir="rtl"] .sumi-feature-more .sumi-icon,
 [dir="rtl"] .sumi-nav-section summary .sumi-chevron { transform: scaleX(-1); }
-[dir="rtl"] .sumi-btn:hover .sumi-btn-arrow, [dir="rtl"] a.sumi-feature:hover .sumi-feature-more .sumi-icon { transform: scaleX(-1) translateX(3px); }
+[dir="rtl"] .sumi-btn:hover .sumi-btn-arrow, [dir="rtl"] .sumi-feature--link:hover .sumi-feature-more .sumi-icon { transform: scaleX(-1) translateX(3px); }
 [dir="rtl"] .sumi-nav-section details[open] > summary .sumi-chevron { transform: rotate(90deg); }
 [dir="rtl"] .sumi-nav-list .sumi-nav-list .sumi-nav-page a.is-current { box-shadow: 11px 0 0 -9.5px var(--sumi-accent); }
 [dir="rtl"] :is(details.sumi-callout, .sumi-prose details:where(:not(.sumi-filetree *, .sumi-faq *, .sumi-toc-inline))) > summary::after { transform: rotate(135deg); }

@@ -12,7 +12,7 @@ theme:
   palette: auto
   accent: indigo
   logo: assets/logo.svg
-  announcement: 'Sumi 0.1 is out — <a href="blog/">read the post</a>'
+  announcement: 'Sumi 0.1 is out: [read the post](blog/)'
 ```
 
 ## Options
@@ -28,7 +28,7 @@ theme:
 | `favicon` | string | | An image in `docs/` for the browser tab. |
 | `social_image` | string | | The preview image shown when a page is shared on X, Slack, Mastodon and the like: an image in `docs/` (about 1200×630, needs `site_url`) or a full URL. A page can use its own with `image:` in its front matter. |
 | `brand` | string | `site_name` | HTML for the header brand, e.g. `"MkDocs<b>ng</b>"`. |
-| `announcement` | string | | HTML for a dismissible bar above the header. A new message reappears for readers who dismissed an older one. |
+| `announcement` | string or mapping | | A bar above the header, in Markdown or HTML. A new message reappears for readers who closed an older one. See [Announcement](#announcement). |
 | `header_links` | list | | Links in the header beside the brand, such as Docs, Pricing and Blog. See [Header links and button](#header-links-and-button). |
 | `header_button` | mapping | | A button at the end of the header, such as "Get started": `text` and `link`. See [Header links and button](#header-links-and-button). |
 | `navigation_tabs` | boolean or `always` | `true` | Show top-level sections as tabs in the header. When `false`, the whole navigation is in the sidebar. `always` shows the top-level pages and links as tabs even when the navigation has no sections, for a site of a few pages. |
@@ -36,8 +36,9 @@ theme:
 | `hide` | list | `[]` | Parts to hide on every page: `toc`, `sidebar`, `breadcrumbs`, `actions`, `pager`, `footer`, `feedback`, `comments`, `share`. |
 | `version_provider` | string | | `mike` to show a version menu. See [Navigation](navigation.md#versions). |
 | `versions` | list | | Versions kept in folders of the site, the latest first: `title` and `path`. See [Navigation](navigation.md#versions-in-folders). |
+| `version_banner` | boolean | `true` | Tell the reader of an old version that a newer one exists. See [Navigation](navigation.md#old-version-notice). |
 | `bilingual_view` | boolean | `true` | On a multi-language site, offer a side-by-side view of a page and its translation. See [Languages](i18n.md#bilingual-view). |
-| `language_suggest` | boolean | `true` | On a multi-language site, offer a reader the page in the language their browser prefers. See [Languages](i18n.md#language-suggestion). |
+| `language_suggest` | boolean or `home` | `true` | On a multi-language site, offer a reader the page in the language their browser prefers. `home` offers it on the home page only. See [Languages](i18n.md#language-suggestion). |
 | `noindex` | boolean | `false` | Ask search engines to leave every page out, for a preview or an internal site. See [Search engines](#search-engines). |
 | `comments` | mapping | | Giscus comments under docs pages and blog posts. See [Comments](../run/comments.md). |
 | `share` | list | `[]` | Share buttons under blog posts: `x`, `bluesky`, `mastodon`, `linkedin`, `hackernews`, `reddit`, `wechat` (a QR code), `copy` and more. See [Blog](../pages/blog.md#share-links). |
@@ -87,11 +88,46 @@ Front matter on a page can change its layout:
 | `template` | `landing.html`, `blog.html` or `releases.html`. See [Pages](../pages/landing.md). |
 | `description` | Used for the `<meta name="description">`, link previews, cards and the blog index. |
 | `noindex` | `true` asks search engines to leave the page out; `false` keeps it in when the theme option is on. |
-| `language_suggest` | `false` turns off the [language suggestion](i18n.md#language-suggestion) on the page. |
+| `language_suggest` | `false` turns off the [language suggestion](i18n.md#language-suggestion) on the page; `true` turns it on when the site offers it on the home page only. |
+| `announcement` | The page's own [announcement](#announcement), in place of the site's, or `false` for none. |
+| `version_banner` | `false` leaves out the [old-version notice](navigation.md#old-version-notice) on the page. |
 | `subtitle` | A line under the page title, such as "First answer free · in writing". Inline Markdown works. |
 | `style` | The [style preset](styles.md) of this page, such as `paper` for an essay on a docs site. |
 | `status` | A label beside the page in the sidebar and above its title: `new`, `updated`, `beta`, `experimental`, `deprecated` or a name of your own. See [Page status](navigation.md#page-status). |
 {.fields}
+
+## Announcement
+
+`announcement` puts one line above the header: a release, an event, a maintenance window. Write it in Markdown or HTML. A link is relative to the site root, like a `nav` entry.
+
+```yaml title="mkdocs.yml"
+theme:
+  announcement: '**Sumi 1.0** is out: [read the notes](releases/)'
+```
+
+A reader can close the bar, and it stays closed on every page until the message changes. For more control, give a mapping:
+
+```yaml title="mkdocs.yml"
+theme:
+  announcement:
+    text: 'Maintenance on **Saturday**, 02:00 UTC. [Status](https://status.example.com)'
+    tone: warning
+    icon: triangle-alert
+    dismissible: false
+```
+
+| Key | Description |
+| --- | --- |
+| `text` | The message, in Markdown or HTML. |
+| `tone` | `accent` tints the bar with the accent colour and `warning` with amber. Without it, the bar is the ink bar shown on this site. |
+| `icon` | An [icon](../write/keys-icons.md#icons) before the text, such as `megaphone`. |
+| `id` | A name for this message. A reader who closed the bar sees it again when the `id` changes; without one, when the text changes. Use it to fix a typo without bringing the bar back. |
+| `dismissible` | `false` removes the close button, for a notice every reader must see. |
+{.fields}
+
+A page can show its own with `announcement:` in its front matter, a string or the same mapping, or none with `announcement: false`. On a [multi-language site](i18n.md#multilingual-sites), set `theme.announcement` under each language.
+
+The announcement, the [old-version notice](navigation.md#old-version-notice) and the [language suggestion](i18n.md#language-suggestion) share one stack above the header, in that order, and scroll away with the page while the header stays. The page decides which of them to show before it is first painted, so a closed bar never flashes.
 
 ## Search engines
 

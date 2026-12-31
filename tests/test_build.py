@@ -273,9 +273,86 @@ def test_markdown_discovery_and_llms(site):
         assert (site / 'llms.txt').read_text().startswith('# Test')
 
 
+def test_landing_card_is_one_link_and_keeps_the_links_in_its_text(tmp_path):
+    site = _site(tmp_path, {
+        'index.md': """
+            ---
+            template: landing.html
+            sections:
+              - type: features
+                items:
+                  - {icon: zap, title: Fast, text: "See the [numbers](guide.md).", link: guide.md, more: Read}
+                  - {icon: zap, text: No title here., link: guide.md}
+                  - {icon: zap, title: Plain, text: Not a link.}
+                  - {title: Buttons, link: guide.md, actions: [{text: Open, link: guide.md}]}
+            ---
+            """,
+        'guide.md': '# Guide\n',
+    }, BASIC)
+    html = (site / 'index.html').read_text()
+    # The title is the link, stretched over the card by the style sheet; no link holds another.
+    assert '<div class="sumi-feature sumi-feature--link">' in html
+    assert '<h3><a class="sumi-feature-link" href="guide/">Fast</a></h3>' in html
+    assert '<p>See the <a href="guide/">numbers</a>.</p>' in html
+    assert '<a class="sumi-feature"' not in html
+    assert '<span class="sumi-feature-more" aria-hidden="true">Read<svg' in html
+    # Without a title the link is named after the text, and there is no empty heading.
+    assert '<a class="sumi-feature-link" href="guide/" aria-label="No title here."></a>' in html
+    assert '<h3></h3>' not in html
+    # A card with no link, or with its own buttons, is not a link.
+    assert html.count('sumi-feature--link">') == 2
+    assert '<h3>Plain</h3>' in html and '<h3>Buttons</h3>' in html
+
+
 def test_announcement_links_are_rebased(site):
     html = (site / 'guide' / 'math' / 'index.html').read_text()
     assert 'href="../../blog/"' in html
+
+
+def test_announcement_sits_above_the_header(site):
+    html = (site / 'index.html').read_text()
+    assert html.index('class="sumi-notices"') < html.index('class="sumi-announce"') < html.index('class="sumi-header"')
+    # The reader's choice to close it is read before the first paint, so it never flashes.
+    assert html.index("get('announce.'") < html.index('class="sumi-header"')
+    assert '<div class="sumi-announce" data-key="New: the blog">' in html
+    assert 'sumi-announce-close' in html
+
+
+def test_announcement_options(tmp_path):
+    config = BASIC.replace("      announcement: 'New: <a href=\"blog/\">the blog</a>'\n", """      announcement:
+        text: '**Sumi 1.0** is out: [read the notes](notes/) for `mkdocs.yml`'
+        id: v1
+        tone: accent
+        icon: megaphone
+        dismissible: false
+""")
+    site = _site(tmp_path, {
+        'index.md': '# Home\n',
+        'notes.md': '# Notes\n',
+        'guide/own.md': '---\nannouncement: {text: "Maintenance on *Saturday*.", tone: warning, icon: no-such-icon}\n---\n# Own\n',
+        'guide/plain.md': '---\nannouncement: Only here.\n---\n# Plain\n',
+        'guide/none.md': '---\nannouncement: false\n---\n# None\n',
+        'guide/site.md': '# Site\n',
+    }, config)
+    html = (site / 'index.html').read_text()
+    # Markdown in the text, the `id` as the key a closed bar is remembered by, and no close button.
+    assert '<div class="sumi-announce sumi-announce--accent" data-key="v1">' in html
+    assert re.search(r'<div class="sumi-announce-inner"><svg class="sumi-icon"[^>]*>.*?</svg><strong>Sumi 1\.0</strong> is out: '
+                     r'<a href="\./notes/">read the notes</a> for <code>mkdocs\.yml</code></div>', html)
+    assert 'sumi-announce-close' not in html
+    assert "get('announce.'" not in html
+    # A link in the site's announcement is resolved from the site root on every page.
+    assert '<a href="../../notes/">read the notes</a>' in (site / 'guide' / 'site' / 'index.html').read_text()
+    # A page's own announcement replaces the site's; an unknown icon is left out; `false` shows none.
+    own = (site / 'guide' / 'own' / 'index.html').read_text()
+    assert '<div class="sumi-announce sumi-announce--warning" data-key="Maintenance on Saturday.">' in own
+    assert '<div class="sumi-announce-inner">Maintenance on <em>Saturday</em>.</div>' in own
+    assert 'sumi-announce-close' in own and 'Sumi 1.0' not in own
+    plain = (site / 'guide' / 'plain' / 'index.html').read_text()
+    assert '<div class="sumi-announce" data-key="Only here.">' in plain
+    assert 'class="sumi-announce' not in (site / 'guide' / 'none' / 'index.html').read_text()
+    # The 404 page has no front matter and shows the site's.
+    assert '<div class="sumi-announce sumi-announce--accent" data-key="v1">' in (site / '404.html').read_text()
 
 
 def test_print_edition(site):
@@ -661,17 +738,42 @@ def test_language_suggestion_bar(tmp_path):
         'quiet.zh.md': '# 安静\n',
     }, config)
     home = (out / 'index.html').read_text(encoding='utf-8')
-    # Written in the language it offers, hidden until sumi.js finds the reader prefers it.
+    # Written in the language it offers, hidden until the page finds the reader prefers it:
+    # one sentence, whose link is the name of the language.
     assert '<div class="sumi-lang-suggest" data-lang="zh" lang="zh" hidden>' in home
-    assert '本页有简体中文版本。' in home and '切换到简体中文' in home
+    assert '<span>本页有<a href="zh/" hreflang="zh" title="切换到简体中文" data-lang-link>简体中文</a>版本。</span>' in home
     zh_home = (out / 'zh' / 'index.html').read_text(encoding='utf-8')
-    assert 'This page is also available in English.' in zh_home and 'Switch to English' in zh_home
+    assert ('<span>This page is also available in <a href="../" hreflang="en" title="Switch to English" data-lang-link>'
+            'English</a>.</span>') in zh_home
+    # With the other notices, above the header.
+    assert home.index('class="sumi-notices"') < home.index('sumi-lang-suggest"') < home.index('class="sumi-header"')
     # Not offered where there is no translation, nor where the page turns it off.
     assert 'sumi-lang-suggest"' not in (out / 'guide' / 'index.html').read_text(encoding='utf-8')
     assert 'sumi-lang-suggest"' not in (out / 'quiet' / 'index.html').read_text(encoding='utf-8')
     off = _site(tmp_path / 'off', {'index.md': '# Home\n', 'index.zh.md': '# 首页\n'},
                 config.replace('      name: sumi\n', '      name: sumi\n      language_suggest: false\n'))
     assert 'sumi-lang-suggest"' not in (off / 'index.html').read_text(encoding='utf-8')
+
+
+def test_language_suggestion_on_the_home_page_only(tmp_path):
+    config = BASIC.replace('      name: sumi\n', '      name: sumi\n      language_suggest: home\n') + """
+    languages:
+      en: English
+      zh: 简体中文
+    """
+    out = _site(tmp_path, {
+        'index.md': '# Home\n',
+        'index.zh.md': '# 首页\n',
+        'guide.md': '# Guide\n',
+        'guide.zh.md': '# 指南\n',
+        'start.md': '---\nlanguage_suggest: true\n---\n# Start\n',
+        'start.zh.md': '# 开始\n',
+    }, config)
+    assert 'sumi-lang-suggest"' in (out / 'index.html').read_text(encoding='utf-8')
+    assert 'sumi-lang-suggest"' in (out / 'zh' / 'index.html').read_text(encoding='utf-8')
+    assert 'sumi-lang-suggest"' not in (out / 'guide' / 'index.html').read_text(encoding='utf-8')
+    # A page can still ask for it.
+    assert 'sumi-lang-suggest"' in (out / 'start' / 'index.html').read_text(encoding='utf-8')
 
 
 def test_feedback_widget(tmp_path):
@@ -1059,6 +1161,27 @@ def test_versions_in_folders(tmp_path):
     assert 'sumi-version-current">1.0<' in old
     assert re.search(r'<div class="sumi-version-banner">You are reading [^<]*<a href="\.\./">', old)
     assert 'href="./" aria-current="true">1.0' in old
+    # With the other notices, above the header.
+    assert old.index('class="sumi-notices"') < old.index('class="sumi-version-banner"') < old.index('class="sumi-header"')
+
+
+def test_version_banner_can_be_left_out(tmp_path):
+    versions = ('      versions:\n        - {title: "3.0", path: ""}\n        - {title: "2.0 LTS", path: v2/, banner: false}\n'
+                '        - {title: "1.0", path: v1/}\n')
+    files = {
+        'index.md': '# Latest\n',
+        'v2/index.md': '# Supported\n',
+        'v1/index.md': '# Old\n',
+        'v1/quiet.md': '---\nversion_banner: false\n---\n# Quiet\n',
+    }
+    site = _site(tmp_path, files, BASIC.replace('  name: sumi\n', '  name: sumi\n' + versions))
+    # A version that is still supported says nothing; an old one does, unless the page opts out.
+    assert 'sumi-version-banner' not in (site / 'v2' / 'index.html').read_text()
+    assert '<div class="sumi-version-banner">You are reading' in (site / 'v1' / 'index.html').read_text()
+    assert 'sumi-version-banner' not in (site / 'v1' / 'quiet' / 'index.html').read_text()
+    off = _site(tmp_path / 'off', files, BASIC.replace('  name: sumi\n', '  name: sumi\n      version_banner: false\n' + versions))
+    for page in ('index.html', 'v1/index.html', 'v2/index.html'):
+        assert 'sumi-version-banner' not in (off / page).read_text()
 
 
 def test_main_html_override_reaches_every_template(tmp_path):
