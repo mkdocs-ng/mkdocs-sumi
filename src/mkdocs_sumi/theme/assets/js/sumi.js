@@ -6,10 +6,395 @@
 (function () {
   'use strict';
 
+  /* ── Search ────────────────────────────────────────────────────────── */
+  // This file runs in two places: in the page and, for full-text search, in a
+  // worker that holds the index, so a large site never holds up typing. What
+  // both need comes first.
+  var CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
+  // Words a question carries without meaning much: they rank a page higher
+  // when present but never rule one out ("how to deploy" still finds "Deploy").
+  var STOP = { a: 1, an: 1, and: 1, are: 1, can: 1, do: 1, does: 1, for: 1, how: 1, i: 1, in: 1, is: 1, of: 1, on: 1, or: 1, the: 1, to: 1, what: 1, with: 1, '如何': 1, '怎么': 1, '怎样': 1, '什么': 1, '的': 1, '是': 1, '吗': 1, '呢': 1 };
+  var CJK_RUN = /[぀-ヿ㐀-䶿一-鿿가-힯]+|[^぀-ヿ㐀-䶿一-鿿가-힯]+/g;
+  var WORDCH = /[\p{L}\p{N}]/u;
+  var searchLang = 'zh', segmenter;
+  // A query becomes terms. Latin words match at the start of a word ("port"
+  // finds "ports" but not "support"; from five letters, inside compounds too).
+  // A run of Chinese, Japanese or Korean is split into words where the browser
+  // can, so "连接池超时" no longer has to appear exactly as typed.
+  function terms(q) {
+    if (segmenter === undefined) {
+      try { segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(searchLang, { granularity: 'word' }) : null; } catch (e) { segmenter = null; }
+    }
+    var out = [];
+    q.toLowerCase().split(/\s+/).forEach(function (w) {
+      if (!w) return;
+      (w.match(CJK_RUN) || []).forEach(function (p) {
+        if (!CJK.test(p)) { p = p.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || p; out.push({ w: p, word: p.length < 5 && WORDCH.test(p.charAt(0)), stop: !!STOP[p] }); return; }
+        var parts = [];
+        if (segmenter && p.length > 2) {
+          for (var it = segmenter.segment(p)[Symbol.iterator](), s = it.next(); !s.done; s = it.next()) parts.push(s.value.segment);
+        }
+        if (parts.length < 2) { out.push({ w: p, cjk: true, stop: !!STOP[p] }); return; }
+        parts.forEach(function (s) { out.push({ w: s, cjk: true, stop: !!STOP[s] || s.length < 2, run: p }); });
+      });
+    });
+    // A query of nothing but stop words still has to match something.
+    if (out.length && out.every(function (x) { return x.stop; })) out.forEach(function (x) { x.stop = false; });
+    return out;
+  }
+  // First place `t` matches in `hay` (both lower case), or -1.
+  function find(hay, t, from) {
+    var i = hay.indexOf(t.w, from || 0);
+    if (!t.word) return i;
+    while (i > 0 && WORDCH.test(hay.charAt(i - 1))) i = hay.indexOf(t.w, i + 1);
+    return i;
+  }
+  function count(hay, t) {
+    for (var n = 0, i = find(hay, t); i >= 0 && n < 5; i = find(hay, t, i + t.w.length)) n++;
+    return n;
+  }
+  // Mark every term in one pass over the raw text, then escape each piece: marking
+  // escaped HTML term by term matched inside "&quot;" and inside earlier <mark>s.
+  function highlight(text, ts) {
+    text = String(text);
+    var lx = text.toLowerCase(), marks = [];
+    ts.forEach(function (t) {
+      if (typeof t === 'string') t = { w: t };
+      if (!t.w) return;
+      for (var i = find(lx, t); i >= 0; i = find(lx, t, i + t.w.length)) marks.push([i, i + t.w.length]);
+    });
+    if (!marks.length) return esc(text);
+    marks.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
+    var out = '', at = 0;
+    marks.forEach(function (m) {
+      if (m[1] <= at) return;
+      var s = Math.max(m[0], at);
+      out += esc(text.slice(at, s)) + '<mark>' + esc(text.slice(s, m[1])) + '</mark>';
+      at = m[1];
+    });
+    return out + esc(text.slice(at));
+  }
+  function snippet(text, ts) {
+    var lx = text.toLowerCase(), pos = -1;
+    for (var i = 0; i < ts.length && pos < 0; i++) if (!ts[i].stop) pos = find(lx, ts[i]);
+    if (pos < 0) return text.slice(0, 140);
+    var start = Math.max(0, pos - 50);
+    return (start ? '…' : '') + text.slice(start, start + 160) + (start + 160 < text.length ? '…' : '');
+  }
+  // A swap of two letters counts as one edit.
+  function oneEdit(a, b) {
+    var la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1 || a === b) return false;
+    var i = 0;
+    while (i < la && i < lb && a.charAt(i) === b.charAt(i)) i++;
+    if (la === lb) {
+      return a.slice(i + 1) === b.slice(i + 1)
+        || (a.charAt(i) === b.charAt(i + 1) && a.charAt(i + 1) === b.charAt(i) && a.slice(i + 2) === b.slice(i + 2));
+    }
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  }
+
+  // The full-text index and its answers. `send` carries messages out and the
+  // function returned takes them in: `load` brings `ready`, `query` brings
+  // `results`. Every entry is still checked against the text itself, as it
+  // always was; what is new is a word list that says which entries are worth
+  // checking, so a search reads a handful of pages and not the whole site.
+  // The list is made a little at a time (`slice` milliseconds) once the index
+  // is loaded, and searches in the meantime read what it doesn't cover yet.
+  function searchEngine(send, slice) {
+    var docs = [], total = 0, loaded = false, wanted = null, queued = false, everything = false;
+    // Word → entries that have it; the same for each CJK character, which is
+    // matched inside running text and so can't be listed by word.
+    var words = new Map(), han = new Map(), indexed = 0, memo = new Map(), tick = null;
+    // How often each word occurs, for the spelling fallback.
+    var vocab = Object.create(null);
+    // A UTF-16 unit is 1 nothing, 2 part of a word, 3 a CJK letter, 4 other CJK.
+    var kinds = new Uint8Array(65536);
+    function kind(c) {
+      var k = kinds[c];
+      if (!k) {
+        var ch = String.fromCharCode(c);
+        k = kinds[c] = CJK.test(ch) ? (WORDCH.test(ch) ? 3 : 4) : WORDCH.test(ch) ? 2 : 1;
+      }
+      return k;
+    }
+    function put(map, key, id) {
+      var a = map.get(key);
+      if (!a) map.set(key, [id]); else if (a[a.length - 1] !== id) a.push(id);
+    }
+    function scan(id, hay, tally) {
+      var n = hay.length, ws = -1, vs = -1, vcjk = false, tok = '', from = -1, to = -1, i, c, k, x;
+      for (i = 0; i <= n; i++) {
+        c = i < n ? hay.charCodeAt(i) : 32;
+        k = kinds[c] || kind(c);
+        if (k === 2) { if (ws < 0) ws = i; if (vs < 0) vs = i; continue; }
+        if (ws >= 0) { tok = hay.slice(ws, i); from = ws; to = i; ws = -1; put(words, tok, id); }
+        if (k > 2) {
+          put(han, c, id);
+          if (k === 3) { if (vs < 0) vs = i; vcjk = true; continue; }
+        } else if (tally && c >= 0xd800 && c < 0xdc00 && (x = hay.charCodeAt(i + 1)) >= 0xdc00 && x < 0xe000 && WORDCH.test(hay.substr(i, 2))) {
+          // A letter outside the basic plane: no word to look up, but the
+          // spelling list counts whole words, and this one goes on.
+          if (vs < 0) vs = i;
+          i++;
+          continue;
+        }
+        if (vs >= 0) {
+          if (tally && !vcjk && i - vs > 2) {
+            x = from === vs && to === i ? tok : hay.slice(vs, i);
+            vocab[x] = (vocab[x] || 0) + 1;
+          }
+          vs = -1; vcjk = false;
+        }
+      }
+    }
+    function indexSome(ms) {
+      var end = Date.now() + ms, d;
+      if (indexed >= total) return;
+      memo.clear();
+      while (indexed < total) {
+        d = docs[indexed];
+        scan(indexed, d.lt, true);
+        scan(indexed, d.lx, true);
+        scan(indexed, d.pl, false);
+        indexed++;
+        if (!(indexed & 15) && Date.now() >= end) break;
+      }
+    }
+    // The lists of entries that have a word beginning with, ending in, being or holding `r`.
+    function holding(r, pre, suf) {
+      var key = (pre ? '^' : '*') + r + (suf ? '$' : '*'), got = memo.get(key);
+      if (got) return got;
+      got = [];
+      if (pre && suf) { if (words.has(r)) got.push(words.get(r)); }
+      else words.forEach(function (a, x) { if (pre ? x.startsWith(r) : suf ? x.endsWith(r) : x.indexOf(r) >= 0) got.push(a); });
+      if (memo.size > 200) memo.clear();
+      memo.set(key, got);
+      return got;
+    }
+    // For each word of a term, the lists one of which an entry must be in.
+    // A term matches as a piece of text, so each of its words is the start,
+    // the end or the middle of a word in the entry, depending on what the term
+    // has on either side of it.
+    function sets(t, out) {
+      var w = t.w, n = w.length, s = -1, i, c;
+      if (t.cjk) {
+        for (i = 0; i < n; i++) { c = w.charCodeAt(i); if (kind(c) > 2) out.push(han.has(c) ? [han.get(c)] : []); }
+        return;
+      }
+      for (i = 0; i <= n; i++) {
+        if (i < n && kind(w.charCodeAt(i)) === 2) { if (s < 0) s = i; continue; }
+        if (s >= 0) { out.push(holding(w.slice(s, i), s > 0 || !!t.word, i < n)); s = -1; }
+      }
+    }
+    // Marks in `tick` the listed entries that can match every term, and returns
+    // the mark; 0 when the terms don't narrow anything. A query sent with `all`
+    // reads every entry, which is how the tests check the word list.
+    function narrow(ts) {
+      var all = [], k, j, m, id, list;
+      if (!indexed || everything) return 0;
+      ts.forEach(function (t) { if (!t.stop) sets(t, all); });
+      if (all.length > 250) all.length = 250;
+      if (!all.length) return 0;
+      if (!tick || tick.length < total) tick = new Uint8Array(total); else tick.fill(0);
+      for (k = 0; k < all.length; k++) {
+        for (j = 0; j < all[k].length; j++) {
+          list = all[k][j];
+          for (m = 0; m < list.length; m++) { id = list[m]; if (tick[id] === k) tick[id] = k + 1; }
+        }
+      }
+      return all.length;
+    }
+    function matches(t) {
+      var mark = narrow([t]), id, d;
+      for (id = 0; id < total; id++) {
+        if (mark && id < indexed && tick[id] !== mark) continue;
+        d = docs[id];
+        if (find(d.lt, t) >= 0 || find(d.lx, t) >= 0 || find(d.pl, t) >= 0) return true;
+      }
+      return false;
+    }
+    // The best 40 in order, and how many entries matched at all.
+    function scoreAll(ts, q) {
+      var phrase = q.toLowerCase().replace(/\s+/g, ' ').trim();
+      var multi = phrase.indexOf(' ') > 0, runs = [], scored = [], best = [], hits = 0;
+      var mark = narrow(ts), floor = -Infinity, id, d, i, j, t, inTitle, inText, weight, score, ok, e, low, high;
+      ts.forEach(function (x) { if (x.run && runs.indexOf(x.run) < 0) runs.push(x.run); });
+      var inRun = function (hay) { for (var r = 0; r < runs.length; r++) if (hay.indexOf(runs[r]) >= 0) return true; return false; };
+      // Words typed together and found together rank higher. Finding that out
+      // means reading the text, so it waits until the entry has a chance of
+      // being shown: `low` is its score without, `high` with.
+      var settle = function (x) {
+        var s = x.base;
+        if (multi && (x.d.lt.indexOf(phrase) >= 0 || x.d.lx.indexOf(phrase) >= 0)) s *= 1.5;
+        if (runs.length && (inRun(x.d.lt) || inRun(x.d.lx))) s *= 1.5;
+        if (!x.d.section) s += 1.5;
+        x.s = s;
+      };
+      for (id = 0; id < total; id++) {
+        if (mark && id < indexed && tick[id] !== mark) continue;
+        d = docs[id]; score = 0; ok = true;
+        for (i = 0; i < ts.length; i++) {
+          t = ts[i]; inTitle = find(d.lt, t); inText = find(d.lx, t);
+          if (inTitle < 0 && inText < 0 && find(d.pl, t) < 0) { if (t.stop) continue; ok = false; break; }
+          weight = t.stop ? 0.3 : 1;
+          if (inTitle === 0) score += 14 * weight; else if (inTitle > 0) score += 9 * weight;
+          if (inText >= 0) score += (2 + Math.min(3, count(d.lx, t) - 1) * 0.5) * weight;
+        }
+        if (!ok) continue;
+        hits++;
+        if (d.lt === phrase) score += 10;
+        low = high = score;
+        if (multi) { high *= 1.5; if (d.lt.indexOf(phrase) >= 0) low *= 1.5; }
+        if (runs.length) { high *= 1.5; if (inRun(d.lt)) low *= 1.5; }
+        if (!d.section) { low += 1.5; high += 1.5; }
+        if (high < floor) continue;
+        e = { d: d, s: low, base: score, high: high };
+        scored.push(e);
+        // `floor` is the 40th best of the sure scores: nothing under it is shown.
+        if (best.length < 40) {
+          for (j = best.length; j > 0 && best[j - 1] > low; j--) best[j] = best[j - 1];
+          best[j] = low;
+        } else if (low > best[0]) {
+          for (j = 0; j < 39 && best[j + 1] < low; j++) best[j] = best[j + 1];
+          best[j] = low;
+        }
+        if (best.length === 40) floor = best[0];
+      }
+      scored = scored.filter(function (x) {
+        if (x.high < floor) return false;
+        if (x.high !== x.s) settle(x);
+        return x.s >= floor;
+      });
+      scored.sort(function (a, b) { return b.s - a.s; });
+      return { top: scored.slice(0, 40), hits: hits };
+    }
+    // Spelling fallback: a Latin word that matches nothing is swapped for the
+    // most common indexed word one edit away.
+    function correct(w) {
+      indexSome(Infinity);
+      var best = null, n = 0;
+      for (var x in vocab) if (vocab[x] > n && oneEdit(w, x)) { best = x; n = vocab[x]; }
+      return best;
+    }
+    function searchDocs(q) {
+      var ts = terms(q);
+      if (!ts.length) return [];
+      var found = scoreAll(ts, q);
+      if (!found.hits) {
+        var fixed = false;
+        ts = ts.map(function (t) {
+          if (t.cjk || t.stop || t.w.length < 4) return t;
+          if (matches(t)) return t;
+          var c = correct(t.w);
+          if (!c) return t;
+          fixed = true;
+          return { w: c, word: c.length < 5 };
+        });
+        if (fixed) found = scoreAll(ts, ts.map(function (t) { return t.w; }).join(' '));
+      }
+      return found.top.map(function (x) {
+        var d = x.d;
+        return {
+          section: d.section, loc: d.loc,
+          title: highlight(d.title || d.page, ts),
+          path: d.section ? esc(d.page) : '',
+          snippet: d.text ? highlight(snippet(d.text, ts), ts) : ''
+        };
+      });
+    }
+    // What `text.replace(/(^|\s)(h) [#¶§¤] /g, '$1$2 ')` gives, without a
+    // regular expression for every heading of every page.
+    function unmark(text, h) {
+      var n = h.length, out = '', copied = 0, last = 0, i, m;
+      if (!n) return text;
+      for (i = text.indexOf(h); i >= 0; i = text.indexOf(h, i + 1)) {
+        m = text.charCodeAt(i + n + 1);
+        if (text.charCodeAt(i + n) !== 32 || text.charCodeAt(i + n + 2) !== 32 || (m !== 35 && m !== 182 && m !== 167 && m !== 164)) continue;
+        if (i ? i <= last || text.charCodeAt(i - 1) !== 32 : last) continue;
+        out += text.slice(copied, i + n + 1);
+        copied = last = i + n + 3;
+        i = last - 1;
+      }
+      return copied ? out + text.slice(copied) : text;
+    }
+    function build(data) {
+      var list = data.docs || [], titles = {}, headings = {}, firstSection = {};
+      list.forEach(function (d) {
+        var hash = d.location.indexOf('#');
+        if (hash < 0) { titles[d.location] = d.title; return; }
+        var pageLoc = d.location.slice(0, hash);
+        (headings[pageLoc] = headings[pageLoc] || []).push(d.title);
+        if (!(pageLoc in firstSection)) firstSection[pageLoc] = d.location;
+      });
+      list.forEach(function (d) {
+        var hash = d.location.indexOf('#');
+        var pageLoc = hash < 0 ? d.location : d.location.slice(0, hash);
+        // The first heading of a page usually repeats the page itself: keep one result.
+        if (hash >= 0 && firstSection[pageLoc] === d.location && d.title === titles[pageLoc]) return;
+        var text = d.text || '';
+        // Drop real tags only: text like `a < b && c > d` stays.
+        if (text.indexOf('<') >= 0) text = text.replace(/<\/?[a-zA-Z][^<>]*>/g, ' ');
+        // Most text has single spaces already, and looking is cheaper than rewriting.
+        if (/\s\s|[^\S ]/.test(text)) text = text.replace(/\s+/g, ' ');
+        text = text.trim();
+        // A page's full text keeps the heading permalinks ("Title # …"): drop them.
+        if (hash < 0 && headings[pageLoc] && / [#¶§¤] /.test(text)) headings[pageLoc].forEach(function (h) { text = unmark(text, h); });
+        var page = titles[pageLoc] || '';
+        docs.push({
+          title: d.title || '', page: page, loc: d.location, text: text,
+          lt: (d.title || '').toLowerCase(), lx: text.toLowerCase(), pl: page.toLowerCase(), section: hash >= 0
+        });
+      });
+      total = docs.length;
+    }
+    var defer = function (fn) { setTimeout(fn, 0); };
+    if (typeof MessageChannel !== 'undefined') {
+      var channel = new MessageChannel();
+      channel.port1.onmessage = function () { pump(); };
+      defer = function () { channel.port2.postMessage(0); };
+    }
+    // One thing at a time: the newest query first, then more of the word list.
+    // A query that arrives while another is answered replaces the one waiting.
+    function pump() {
+      queued = false;
+      if (wanted && loaded) {
+        var m = wanted, items = [];
+        wanted = null;
+        everything = !!m.all;
+        try { items = searchDocs(m.q); } catch (e) { items = []; }
+        send({ type: 'results', id: m.id, q: m.q, items: items });
+      } else if (indexed < total) indexSome(slice);
+      if ((wanted && loaded) || indexed < total) wake();
+    }
+    function wake() {
+      if (!queued) { queued = true; defer(pump); }
+    }
+    return function (m) {
+      if (m.type === 'query') { wanted = m; wake(); return; }
+      if (m.type !== 'load') return;
+      searchLang = m.lang || searchLang;
+      fetch(m.url).then(function (r) { return r.json(); }).then(build).catch(function () { docs = []; total = 0; }).then(function () {
+        loaded = true;
+        send({ type: 'ready', count: total });
+        wake();
+      });
+    };
+  }
+
+  if (typeof document === 'undefined') {
+    var receive = searchEngine(function (m) { self.postMessage(m); }, 30);
+    self.onmessage = function (e) { receive(e.data); };
+    return;
+  }
+
   var S = window.sumi || {};
   var T = S.t || {};
   var doc = document;
   var root = doc.documentElement;
+  // The address of this file, which is also the search worker.
+  var SCRIPT = doc.currentScript && doc.currentScript.src;
+  searchLang = root.lang || 'zh';
   var $ = function (sel, el) { return (el || doc).querySelector(sel); };
   var $$ = function (sel, el) { return Array.prototype.slice.call((el || doc).querySelectorAll(sel)); };
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -1063,184 +1448,52 @@
   var pal = $('.sumi-palette');
   var input = pal && $('input', pal);
   var results = pal && $('.sumi-palette-results', pal);
-  var index = null, loading = null, items = [], sel = 0;
-  var CJK = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
-
+  var items = [], sel = 0;
+  // Full-text search is the worker's: `post` sends to it, `hasIndex` says it
+  // has entries, `seq` numbers the queries so a late answer is dropped, and
+  // `enter` and `held` keep an Enter and the arrow keys pressed before the
+  // answer to their query is in.
+  var loading = null, hasIndex = false, post = null, seq = 0, waiting = false, enter = null, held = 0;
   function loadIndex() {
-    if (index || loading) return loading;
-    if (!S.search) { index = []; return Promise.resolve(index); }
-    loading = fetch(S.search).then(function (r) { return r.json(); }).then(function (data) {
-      var titles = {}, headings = {}, firstSection = {};
-      (data.docs || []).forEach(function (d) {
-        var hash = d.location.indexOf('#');
-        if (hash < 0) { titles[d.location] = d.title; return; }
-        var pageLoc = d.location.slice(0, hash);
-        (headings[pageLoc] = headings[pageLoc] || []).push(d.title);
-        if (!(pageLoc in firstSection)) firstSection[pageLoc] = d.location;
-      });
-      var esc_re = function (s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
-      index = [];
-      (data.docs || []).forEach(function (d) {
-        var hash = d.location.indexOf('#');
-        var pageLoc = hash < 0 ? d.location : d.location.slice(0, hash);
-        // The first heading of a page usually repeats the page itself: keep one result.
-        if (hash >= 0 && firstSection[pageLoc] === d.location && d.title === titles[pageLoc]) return;
-        // Drop real tags only: text like `a < b && c > d` stays.
-        var text = (d.text || '').replace(/<\/?[a-zA-Z][^<>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-        // A page's full text keeps the heading permalinks ("Title # …"): drop them.
-        if (hash < 0 && headings[pageLoc]) headings[pageLoc].forEach(function (h) {
-          text = text.replace(new RegExp('(^|\\s)(' + esc_re(h) + ') [#¶§¤] ', 'g'), '$1$2 ');
-        });
-        index.push({
-          title: d.title || '', page: titles[pageLoc] || '', loc: d.location, text: text,
-          lt: (d.title || '').toLowerCase(), lx: text.toLowerCase(), section: hash >= 0
-        });
-      });
-      return index;
-    }).catch(function () { index = []; return index; });
+    if (loading) return loading;
+    if (!S.search) return (loading = Promise.resolve());
+    loading = new Promise(function (resolve) {
+      var load = { type: 'load', url: new URL(S.search, location.href).href, lang: searchLang };
+      var worker = null;
+      var got = function (m) {
+        if (m.type === 'results') { showResults(m); return; }
+        if (m.type !== 'ready') return;
+        hasIndex = m.count > 0;
+        resolve();
+        if (waiting && pal.open) render(input.value);
+      };
+      // Where a worker can't start, such as under a strict Content-Security-Policy,
+      // the same code runs here in the page.
+      var inPage = function () {
+        if (worker) worker.terminate();
+        worker = null;
+        post = searchEngine(function (m) { setTimeout(function () { got(m); }, 0); }, 8);
+        post(load);
+      };
+      try {
+        if (!SCRIPT) throw new Error('no address');
+        worker = new Worker(SCRIPT);
+        worker.onmessage = function (e) { got(e.data); };
+        worker.onerror = function (e) { if (e && e.preventDefault) e.preventDefault(); if (worker) inPage(); };
+        post = function (m) { worker.postMessage(m); };
+        post(load);
+      } catch (e) { inPage(); }
+    });
     return loading;
   }
-  // Words a question carries without meaning much: they rank a page higher
-  // when present but never rule one out ("how to deploy" still finds "Deploy").
-  var STOP = { a: 1, an: 1, and: 1, are: 1, can: 1, do: 1, does: 1, for: 1, how: 1, i: 1, in: 1, is: 1, of: 1, on: 1, or: 1, the: 1, to: 1, what: 1, with: 1, '如何': 1, '怎么': 1, '怎样': 1, '什么': 1, '的': 1, '是': 1, '吗': 1, '呢': 1 };
-  var CJK_RUN = /[぀-ヿ㐀-䶿一-鿿가-힯]+|[^぀-ヿ㐀-䶿一-鿿가-힯]+/g;
-  var WORDCH = /[\p{L}\p{N}]/u;
-  var segmenter = null;
-  try { if (window.Intl && Intl.Segmenter) segmenter = new Intl.Segmenter(doc.documentElement.lang || 'zh', { granularity: 'word' }); } catch (e) { segmenter = null; }
-  // A query becomes terms. Latin words match at the start of a word ("port"
-  // finds "ports" but not "support"; from five letters, inside compounds too).
-  // A run of Chinese, Japanese or Korean is split into words where the browser
-  // can, so "连接池超时" no longer has to appear exactly as typed.
-  function terms(q) {
-    var out = [];
-    q.toLowerCase().split(/\s+/).forEach(function (w) {
-      if (!w) return;
-      (w.match(CJK_RUN) || []).forEach(function (p) {
-        if (!CJK.test(p)) { p = p.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || p; out.push({ w: p, word: p.length < 5 && WORDCH.test(p.charAt(0)), stop: !!STOP[p] }); return; }
-        var parts = [];
-        if (segmenter && p.length > 2) {
-          for (var it = segmenter.segment(p)[Symbol.iterator](), s = it.next(); !s.done; s = it.next()) parts.push(s.value.segment);
-        }
-        if (parts.length < 2) { out.push({ w: p, cjk: true, stop: !!STOP[p] }); return; }
-        parts.forEach(function (s) { out.push({ w: s, cjk: true, stop: !!STOP[s] || s.length < 2, run: p }); });
-      });
-    });
-    // A query of nothing but stop words still has to match something.
-    if (out.length && out.every(function (x) { return x.stop; })) out.forEach(function (x) { x.stop = false; });
-    return out;
-  }
-  // First place `t` matches in `hay` (both lower case), or -1.
-  function find(hay, t, from) {
-    var i = hay.indexOf(t.w, from || 0);
-    if (!t.word) return i;
-    while (i > 0 && WORDCH.test(hay.charAt(i - 1))) i = hay.indexOf(t.w, i + 1);
-    return i;
-  }
-  function count(hay, t) {
-    for (var n = 0, i = find(hay, t); i >= 0 && n < 5; i = find(hay, t, i + t.w.length)) n++;
-    return n;
-  }
-  // Mark every term in one pass over the raw text, then escape each piece: marking
-  // escaped HTML term by term matched inside "&quot;" and inside earlier <mark>s.
-  function highlight(text, ts) {
-    text = String(text);
-    var lx = text.toLowerCase(), marks = [];
-    ts.forEach(function (t) {
-      if (typeof t === 'string') t = { w: t };
-      if (!t.w) return;
-      for (var i = find(lx, t); i >= 0; i = find(lx, t, i + t.w.length)) marks.push([i, i + t.w.length]);
-    });
-    if (!marks.length) return esc(text);
-    marks.sort(function (a, b) { return a[0] - b[0] || b[1] - a[1]; });
-    var out = '', at = 0;
-    marks.forEach(function (m) {
-      if (m[1] <= at) return;
-      var s = Math.max(m[0], at);
-      out += esc(text.slice(at, s)) + '<mark>' + esc(text.slice(s, m[1])) + '</mark>';
-      at = m[1];
-    });
-    return out + esc(text.slice(at));
-  }
-  function snippet(text, ts) {
-    var lx = text.toLowerCase(), pos = -1;
-    for (var i = 0; i < ts.length && pos < 0; i++) if (!ts[i].stop) pos = find(lx, ts[i]);
-    if (pos < 0) return text.slice(0, 140);
-    var start = Math.max(0, pos - 50);
-    return (start ? '…' : '') + text.slice(start, start + 160) + (start + 160 < text.length ? '…' : '');
-  }
-  // Spelling fallback: a Latin word that matches nothing is swapped for the most
-  // common indexed word one edit away (a swap of two letters counts as one).
-  var vocab = null;
-  function oneEdit(a, b) {
-    var la = a.length, lb = b.length;
-    if (Math.abs(la - lb) > 1 || a === b) return false;
-    var i = 0;
-    while (i < la && i < lb && a.charAt(i) === b.charAt(i)) i++;
-    if (la === lb) {
-      return a.slice(i + 1) === b.slice(i + 1)
-        || (a.charAt(i) === b.charAt(i + 1) && a.charAt(i + 1) === b.charAt(i) && a.slice(i + 2) === b.slice(i + 2));
-    }
-    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
-  }
-  function correct(w) {
-    if (!vocab) {
-      vocab = {};
-      (index || []).forEach(function (d) {
-        (d.lt + ' ' + d.lx).split(/[^\p{L}\p{N}]+/u).forEach(function (x) { if (x.length > 2 && !CJK.test(x)) vocab[x] = (vocab[x] || 0) + 1; });
-      });
-    }
-    var best = null, n = 0;
-    for (var x in vocab) if (vocab[x] > n && oneEdit(w, x)) { best = x; n = vocab[x]; }
-    return best;
-  }
-  function scoreAll(ts, q) {
-    var phrase = q.toLowerCase().replace(/\s+/g, ' ').trim();
-    var multi = phrase.indexOf(' ') > 0, scored = [];
-    (index || []).forEach(function (d) {
-      var score = 0, pl = d.page.toLowerCase();
-      for (var i = 0; i < ts.length; i++) {
-        var t = ts[i], inTitle = find(d.lt, t), inText = find(d.lx, t);
-        if (inTitle < 0 && inText < 0 && find(pl, t) < 0) { if (t.stop) continue; return; }
-        var weight = t.stop ? 0.3 : 1;
-        if (inTitle === 0) score += 14 * weight; else if (inTitle > 0) score += 9 * weight;
-        if (inText >= 0) score += (2 + Math.min(3, count(d.lx, t) - 1) * 0.5) * weight;
-      }
-      if (d.lt === phrase) score += 10;
-      // Words typed together and found together: an adjacent phrase ranks higher.
-      if (multi && (d.lt.indexOf(phrase) >= 0 || d.lx.indexOf(phrase) >= 0)) score *= 1.5;
-      if (ts.some(function (t) { return t.run && (d.lt.indexOf(t.run) >= 0 || d.lx.indexOf(t.run) >= 0); })) score *= 1.5;
-      if (!d.section) score += 1.5;
-      scored.push({ d: d, s: score });
-    });
-    return scored;
-  }
-  function searchDocs(q) {
-    var ts = terms(q);
-    if (!ts.length) return [];
-    var scored = scoreAll(ts, q);
-    if (!scored.length) {
-      var fixed = false;
-      ts = ts.map(function (t) {
-        if (t.cjk || t.stop || t.w.length < 4) return t;
-        var probe = scoreAll([t], t.w);
-        if (probe.length) return t;
-        var c = correct(t.w);
-        if (!c) return t;
-        fixed = true;
-        return { w: c, word: c.length < 5 };
-      });
-      if (fixed) scored = scoreAll(ts, ts.map(function (t) { return t.w; }).join(' '));
-    }
-    scored.sort(function (a, b) { return b.s - a.s; });
-    return scored.slice(0, 40).map(function (x) {
-      var d = x.d;
-      return {
-        kind: 'doc', icon: d.section ? 'hash' : 'file', href: url(d.loc),
-        title: highlight(d.title || d.page, ts),
-        path: d.section ? esc(d.page) : '',
-        snippet: d.text ? highlight(snippet(d.text, ts), ts) : ''
-      };
-    });
+  function showResults(m) {
+    if (m.id !== seq || !waiting || !pal.open) return;
+    waiting = false;
+    paint(m.q, false, m.items.map(function (d) {
+      return { kind: 'doc', icon: d.section ? 'hash' : 'file', href: url(d.loc), title: d.title, path: d.path, snippet: d.snippet };
+    }));
+    if (held) { sel = Math.max(0, Math.min(items.length - 1, held)); held = 0; mark(); }
+    if (enter) { var e = enter; enter = null; choose(sel, e.tab, true); }
   }
   function navMatches(q) {
     var ts = terms(q);
@@ -1280,10 +1533,19 @@
     var cmdOnly = q.charAt(0) === '>';
     var query = cmdOnly ? q.slice(1).trim() : q.trim();
     var docs = [];
-    if (!cmdOnly && query) docs = index && index.length ? searchDocs(query) : navMatches(query);
+    seq++;
+    // Full-text results come back from the worker; until they do, the list
+    // on screen stays as it is.
+    waiting = !cmdOnly && !!query && hasIndex;
+    if (waiting) { post({ type: 'query', id: seq, q: query }); return; }
+    enter = null; held = 0;
+    if (!cmdOnly && query) docs = navMatches(query);
     if (!cmdOnly && !query) docs = (S.nav || []).slice(0, 8).map(function (n) {
       return { kind: 'doc', icon: n.x ? 'link' : 'file', href: n.x ? n.u : url(n.u), title: esc(n.t), path: esc(n.s) };
     });
+    paint(query, cmdOnly, docs);
+  }
+  function paint(query, cmdOnly, docs) {
     var lq = query.toLowerCase();
     var cmds = commands().filter(function (c) {
       return !lq || (c.title + ' ' + c.keys).toLowerCase().indexOf(lq) >= 0;
@@ -1309,11 +1571,15 @@
       if (i === sel) { el.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', el.id); }
     });
   }
-  function choose(i, newTab) {
+  function choose(i, newTab, late) {
     var it = items[i];
     if (!it) return;
     if (it.kind === 'cmd') { pal.close(); it.run(); return; }
-    if (newTab) window.open(it.href, '_blank'); else { pal.close(); location.href = it.href; }
+    // A tab asked for with a held Enter opens after the key press is over,
+    // which a browser may refuse: the result then opens here.
+    if (newTab && (window.open(it.href, '_blank') || !late)) return;
+    pal.close();
+    location.href = it.href;
   }
   // A long page list isn't written into every page: fetch it when needed.
   var navLoading = null;
@@ -1338,12 +1604,14 @@
   }
   if (pal) {
     $$('[data-sumi-palette]').forEach(function (b) { b.addEventListener('click', function () { openPalette(); }); });
-    input.addEventListener('input', function () { render(input.value); });
+    // New text drops the keys held for the old; the same text asked again, when
+    // the page list or the index comes in, keeps them.
+    input.addEventListener('input', function () { enter = null; held = 0; render(input.value); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); pal.close(); return; }
-      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); mark(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
-      else if (e.key === 'Enter') { e.preventDefault(); choose(sel, e.metaKey || e.ctrlKey); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (waiting) held++; else { sel = Math.min(items.length - 1, sel + 1); mark(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (waiting) held = Math.max(0, held - 1); else { sel = Math.max(0, sel - 1); mark(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); if (waiting) enter = { tab: e.metaKey || e.ctrlKey }; else choose(sel, e.metaKey || e.ctrlKey); }
     });
     results.addEventListener('click', function (e) {
       var el = e.target.closest('.sumi-palette-item');
