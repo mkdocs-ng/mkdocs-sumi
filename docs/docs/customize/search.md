@@ -20,7 +20,7 @@ plugins:
 - Every word must match, except small words such as *how*, *to* and *the*: `how to deploy` finds the *Deploy* page. Matching words are highlighted in the result and in a snippet of the text.
 - A word that matches nothing is corrected when one typo away from a word on the site: `serach` finds *Search*. Two swapped letters count as one typo.
 
-The index is loaded the first time the palette opens, not with the page.
+The index is loaded the first time the palette opens, not with the page. It is read and searched in a background worker, so typing stays smooth on a site with thousands of pages, and a search reads only the pages that have the words you typed. There is nothing to configure.
 
 ## Chinese, Japanese and Korean
 

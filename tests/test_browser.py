@@ -139,6 +139,117 @@ def test_search_lands_on_a_field(base_url, page):
     assert not page.errors
 
 
+def test_search_runs_in_a_worker(base_url, page):
+    """The index is read and searched off the page's own thread, and Enter waits for the answer."""
+    url, _ = base_url
+    page.goto(url + 'docs/start/install/', wait_until='networkidle')
+    assert page.workers == []
+    page.keyboard.press('/')
+    page.keyboard.type('callout')
+    sync_api.expect(page.locator('.sumi-palette-snippet').first).to_be_visible()
+    assert len(page.workers) == 1 and page.workers[0].url.endswith('assets/js/sumi.js')
+    # Typed and entered in one go: the result opened is the one for what was typed.
+    with page.expect_navigation():
+        page.evaluate("""() => {
+            const input = document.querySelector('.sumi-palette input');
+            input.value = 'site_url';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        }""")
+    assert page.url.endswith('docs/write/fields/#site_url')
+    assert not page.errors
+
+
+@pytest.mark.parametrize('blocked', ['no Worker', 'Content-Security-Policy'])
+def test_search_works_where_a_worker_cannot_start(base_url, page, blocked):
+    url, _ = base_url
+    if blocked == 'no Worker':
+        page.add_init_script('delete window.Worker')
+    else:
+        def with_policy(route):
+            response = route.fetch()
+            route.fulfill(response=response, headers={**response.headers, 'content-security-policy': "worker-src 'none'"})
+
+        page.route('**/docs/', with_policy)
+    page.goto(url + 'docs/', wait_until='networkidle')
+    page.keyboard.press('Control+k')
+    page.keyboard.type('mermiad')
+    sync_api.expect(page.locator('.sumi-palette-results mark').first).to_have_text(re.compile('^mermaid$', re.I))
+    sync_api.expect(page.locator('.sumi-palette-snippet').first).to_be_visible()
+    assert page.workers == []
+
+
+@pytest.mark.parametrize('path, lang', [('docs/', 'en'), ('zh/docs/', 'zh')])
+def test_search_word_list_never_changes_the_results(base_url, page, path, lang):
+    """A search looks up which entries can match before it reads them; reading every entry gives the same answer."""
+    url, _ = base_url
+    page.goto(url + path)
+    got = page.evaluate(r"""async lang => {
+        const worker = new Worker(document.querySelector('script[src$="sumi.js"]').src);
+        const index = new URL(window.sumi.search, location.href).href;
+        let answer = null;
+        worker.onmessage = e => answer(e.data);
+        const say = m => new Promise(resolve => { answer = resolve; worker.postMessage(m); });
+        const ready = await say({ type: 'load', url: index, lang });
+        const docs = (await (await fetch(index)).json()).docs;
+        const text = docs.map(d => d.title + ' ' + d.text.replace(/<[^>]*>/g, ' ')).join(' ').toLowerCase();
+        const words = [...new Set(text.split(/\s+/))].filter(Boolean);
+        const han = text.match(/[\u4e00-\u9fff]{2,}/g) || [];
+        const queries = ['how to install', 'the', 'site_url', 'c++', '--strict', 'mkdocs.yml', '"', '->', '10', 'é'];
+        for (let i = 0; i < words.length; i += 5) {
+            const w = words[i], other = words[(i * 31 + 7) % words.length];
+            queries.push(w, w.slice(0, 1 + i % 6), w.slice(1, 3 + i % 5) || w, w + ' ' + other, w.slice(0, 2) + w.slice(3));
+        }
+        for (let i = 0; i < han.length; i += 9) {
+            const w = han[i], other = han[(i * 13 + 5) % han.length];
+            queries.push(w.slice(0, 6), w.slice(i % 3, i % 3 + 2), w.slice(0, 3) + other.slice(0, 3), 'mkdocs ' + w.slice(0, 2));
+        }
+        // A word that matches nothing is looked up for its spelling, which finishes the word list first.
+        await say({ type: 'query', id: 0, q: 'qqqqzzzz' });
+        const different = [];
+        let found = 0;
+        for (const q of queries) {
+            const a = await say({ type: 'query', id: 1, q });
+            const b = await say({ type: 'query', id: 2, q, all: true });
+            if (a.items.length) found++;
+            if (JSON.stringify(a.items) !== JSON.stringify(b.items)) different.push(q);
+        }
+        worker.terminate();
+        return { entries: ready.count, queries: queries.length, found, different };
+    }""", lang)
+    assert got['entries'] > 300 and got['queries'] > 1000 and got['found'] > got['queries'] / 2
+    assert got['different'] == []
+
+
+def test_search_ranks_words_found_together_first(tmp_path, page):
+    """Among more matches than the palette shows, the page with the words side by side is still the first."""
+    docs = tmp_path / 'docs'
+    docs.mkdir()
+    (docs / 'index.md').write_text('# Home\n', encoding='utf-8')
+    for i in range(60):
+        (docs / f'p{i:02}.md').write_text(
+            f'# Topic {i}\n\nThe cache is warm. Nothing else here is about a timeout.\n\n连接很多。这里没有超时。\n', encoding='utf-8')
+    (docs / 'p45.md').write_text('# Topic 45\n\nSet the cache timeout here.\n\n这里说连接池超时。\n', encoding='utf-8')
+    (tmp_path / 'mkdocs.yml').write_text('site_name: Test\ntheme: sumi\nplugins: [search, sumi]\n', encoding='utf-8')
+    site = tmp_path / 'site'
+    build.build(load_config(str(tmp_path / 'mkdocs.yml'), site_dir=str(site)))
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(site))
+    handler.log_message = lambda *a: None
+    server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        page.goto(f'http://127.0.0.1:{server.server_address[1]}/', wait_until='networkidle')
+        page.keyboard.press('Control+k')
+        for query in ('cache timeout', '连接池超时'):
+            page.locator('.sumi-palette input').fill(query)
+            sync_api.expect(page.locator('.sumi-palette-snippet mark').first).to_be_visible()
+            sync_api.expect(page.locator('.sumi-palette-item').first).to_contain_text('Topic 45')
+            assert page.locator('.sumi-palette-item .sumi-palette-snippet').count() == 40
+        assert page.errors == []
+    finally:
+        server.shutdown()
+
+
 def test_reading_width_and_collapse_all(base_url, browser):
     url, _ = base_url
     ctx = browser.new_context(viewport={'width': 1680, 'height': 1000})
