@@ -1451,8 +1451,9 @@
   var items = [], sel = 0;
   // Full-text search is the worker's: `post` sends to it, `hasIndex` says it
   // has entries, `seq` numbers the queries so a late answer is dropped, and
-  // `enter` keeps an Enter pressed before the answer to its query is in.
-  var loading = null, hasIndex = false, post = null, seq = 0, waiting = false, enter = null;
+  // `enter` and `held` keep an Enter and the arrow keys pressed before the
+  // answer to their query is in.
+  var loading = null, hasIndex = false, post = null, seq = 0, waiting = false, enter = null, held = 0;
   function loadIndex() {
     if (loading) return loading;
     if (!S.search) return (loading = Promise.resolve());
@@ -1491,7 +1492,8 @@
     paint(m.q, false, m.items.map(function (d) {
       return { kind: 'doc', icon: d.section ? 'hash' : 'file', href: url(d.loc), title: d.title, path: d.path, snippet: d.snippet };
     }));
-    if (enter) { var e = enter; enter = null; choose(sel, e.tab); }
+    if (held) { sel = Math.max(0, Math.min(items.length - 1, held)); held = 0; mark(); }
+    if (enter) { var e = enter; enter = null; choose(sel, e.tab, true); }
   }
   function navMatches(q) {
     var ts = terms(q);
@@ -1532,11 +1534,11 @@
     var query = cmdOnly ? q.slice(1).trim() : q.trim();
     var docs = [];
     seq++;
-    enter = null;
     // Full-text results come back from the worker; until they do, the list
     // on screen stays as it is.
     waiting = !cmdOnly && !!query && hasIndex;
     if (waiting) { post({ type: 'query', id: seq, q: query }); return; }
+    enter = null; held = 0;
     if (!cmdOnly && query) docs = navMatches(query);
     if (!cmdOnly && !query) docs = (S.nav || []).slice(0, 8).map(function (n) {
       return { kind: 'doc', icon: n.x ? 'link' : 'file', href: n.x ? n.u : url(n.u), title: esc(n.t), path: esc(n.s) };
@@ -1569,11 +1571,15 @@
       if (i === sel) { el.scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', el.id); }
     });
   }
-  function choose(i, newTab) {
+  function choose(i, newTab, late) {
     var it = items[i];
     if (!it) return;
     if (it.kind === 'cmd') { pal.close(); it.run(); return; }
-    if (newTab) window.open(it.href, '_blank'); else { pal.close(); location.href = it.href; }
+    // A tab asked for with a held Enter opens after the key press is over,
+    // which a browser may refuse: the result then opens here.
+    if (newTab && (window.open(it.href, '_blank') || !late)) return;
+    pal.close();
+    location.href = it.href;
   }
   // A long page list isn't written into every page: fetch it when needed.
   var navLoading = null;
@@ -1598,11 +1604,13 @@
   }
   if (pal) {
     $$('[data-sumi-palette]').forEach(function (b) { b.addEventListener('click', function () { openPalette(); }); });
-    input.addEventListener('input', function () { render(input.value); });
+    // New text drops the keys held for the old; the same text asked again, when
+    // the page list or the index comes in, keeps them.
+    input.addEventListener('input', function () { enter = null; held = 0; render(input.value); });
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); pal.close(); return; }
-      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(items.length - 1, sel + 1); mark(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); mark(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (waiting) held++; else { sel = Math.min(items.length - 1, sel + 1); mark(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); if (waiting) held = Math.max(0, held - 1); else { sel = Math.max(0, sel - 1); mark(); } }
       else if (e.key === 'Enter') { e.preventDefault(); if (waiting) enter = { tab: e.metaKey || e.ctrlKey }; else choose(sel, e.metaKey || e.ctrlKey); }
     });
     results.addEventListener('click', function (e) {

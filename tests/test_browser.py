@@ -160,6 +160,37 @@ def test_search_runs_in_a_worker(base_url, page):
     assert not page.errors
 
 
+def test_keys_pressed_before_the_answer_act_on_it(base_url, page):
+    """Type, arrow down and Enter in one go: the second result for what was typed opens, as when done slowly."""
+    url, _ = base_url
+    page.goto(url + 'docs/start/install/', wait_until='networkidle')
+    page.keyboard.press('/')
+    page.keyboard.type('callout')
+    sync_api.expect(page.locator('.sumi-palette-snippet').first).to_be_visible()
+    page.locator('.sumi-palette input').fill('site_url')
+    sync_api.expect(page.locator('.sumi-palette-item').first).to_contain_text('site_url')
+    page.keyboard.press('ArrowDown')
+    with page.expect_navigation():
+        page.keyboard.press('Enter')
+    second = page.url
+    assert not second.endswith('docs/write/fields/#site_url')
+
+    page.goto(url + 'docs/start/install/', wait_until='networkidle')
+    page.keyboard.press('/')
+    page.keyboard.type('callout')
+    sync_api.expect(page.locator('.sumi-palette-snippet').first).to_be_visible()
+    with page.expect_navigation():
+        page.evaluate("""() => {
+            const input = document.querySelector('.sumi-palette input');
+            const key = k => input.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+            input.value = 'site_url';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            key('ArrowDown'); key('ArrowDown'); key('ArrowUp'); key('Enter');
+        }""")
+    assert page.url == second
+    assert not page.errors
+
+
 @pytest.mark.parametrize('blocked', ['no Worker', 'Content-Security-Policy'])
 def test_search_works_where_a_worker_cannot_start(base_url, page, blocked):
     url, _ = base_url
